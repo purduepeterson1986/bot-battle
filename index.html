@@ -85,6 +85,8 @@
   #tabs { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); gap: 8px; flex-wrap: wrap; }
   #levels { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-right: auto; font-size: 11px; color: var(--muted); }
   #levels b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  details.adv { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  details.adv summary { cursor: pointer; color: var(--text); font-weight: 600; padding: 4px 0; }
   .scroller { flex: 1; overflow: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   th, td { padding: 0 4px; text-align: left; height: 30px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -119,7 +121,15 @@
   .modal header { padding: 14px 18px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
   .modal .body { padding: 6px 18px 14px; overflow: auto; }
   .modal footer { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-  .modal h2 { margin: 14px 0 6px; }
+  .modal h2 { margin: 20px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .modal .body > h2:first-child, .modal details h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 12px; }
+  .modal p.muted { font-size: 12px; line-height: 1.45; margin: 4px 0 6px; }
+  .modal p.cap { font-size: 12px; color: var(--muted); margin: 8px 0 2px; }
+  .field label { line-height: 1.25; }
+  .field label small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+  .field select { grid-column: 2; justify-self: start; width: auto; min-width: 120px; max-width: 100%; }
+  .field.sub { margin-left: 14px; padding-left: 12px; border-left: 2px solid var(--line); grid-template-columns: 162px 1fr 78px; }
+  .field input[type=range] { accent-color: var(--accent); }
   .field { display: grid; grid-template-columns: 190px 1fr 78px; gap: 10px; align-items: center; min-height: 34px; }
   .field input[type=number] { width: 100%; height: 28px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 0 6px; font: inherit; }
   .field input[type=range] { width: 100%; }
@@ -170,6 +180,8 @@
   }
   @media (max-width: 520px) {
     .field { grid-template-columns: 1fr 78px; row-gap: 0; padding: 4px 0; border-bottom: 1px solid var(--line); }
+    .field.sub { grid-template-columns: 1fr 78px; margin-left: 8px; padding-left: 10px; }
+    .field select { grid-column: 1 / -1; grid-row: 2; margin-bottom: 4px; min-width: 140px; }
     .field input[type=range] { grid-column: 1 / -1; grid-row: 2; }
     #topbar { gap: 5px; padding: 6px; }
     #topbar button { flex: 1 0 auto; height: 36px; padding: 0 8px; font-size: 12px; }
@@ -310,6 +322,7 @@ const Sim = (() => {
     foodSpread: 20,
     smallPayout: 15, smallMax: 12, vaultPayout: 60, vaultMax: 4,
     fadeStart: 5, fadeLength: 4, crowdAvoid: 1,
+    foodLvl: 5, costLvl: 5, fadeMode: 2, splitMode: 2, pairMode: 1,
     theftChance: 71, penalty: 2.5, witness: 260, noise: 6,
     niceSpeed: 2.7, badSpeed: 3.5, cunningSpeed: 2.7, lonerSpeed: 2.8, mineSpeed: 3.0,
     splitAt: 180, maxBots: 80,
@@ -1767,28 +1780,75 @@ const Sim = (() => {
   // [key, label, min, max, step]
   const SETTINGS = [
     ['Population', [['nice', 'Nice robots', 0, 50, 1], ['bad', 'Bad robots', 0, 50, 1], ['cunning', 'Cunning robots', 0, 50, 1], ['loner', 'Loner robots', 0, 50, 1]]],
-    ['Robot speed (arena units per tick)', [['niceSpeed', 'Nice speed', 0.5, 6, 0.1], ['badSpeed', 'Bad speed', 0.5, 6, 0.1], ['cunningSpeed', 'Cunning speed', 0.5, 6, 0.1], ['lonerSpeed', 'Loner speed', 0.5, 6, 0.1], ['mineSpeed', 'Your robot speed', 0.5, 6, 0.1]]],
-    ['Economy', [['startTokens', 'Starting tokens', 10, 500, 5], ['upkeep', 'Upkeep per tick', 0, 2, 0.01], ['foodSpread', 'Food pushed to the edges (%)', 0, 100, 5],
-      ['smallPayout', 'Small node payout', 1, 100, 1], ['smallMax', 'Small node max count', 0, 80, 1],
-      ['vaultPayout', 'Large vault payout', 2, 400, 2], ['vaultMax', 'Large vault max count', 0, 20, 1],
-      ['fadeStart', 'Food starts fading at minute (0 = never)', 0, 60, 0.5], ['fadeLength', 'Food fades out over minutes', 0.5, 30, 0.5]]],
-    ['Splitting and pairing', [['splitAt', 'Split in two at tokens (0 = off)', 0, 1000, 10], ['maxBots', 'Most robots at once', 10, 300, 5],
-      ['joinAt', 'Pair up below tokens (0 = off)', 0, 150, 5], ['partPct', 'Pairs unpair at % of average robot', 50, 300, 5],
-      ['nicePairSpeed', 'Nice pair speed (%)', 20, 100, 5],
-      ['cunningPairSpeed', 'Cunning pair speed (%)', 20, 100, 5], ['badPairSpeed', 'Bad pair speed (%)', 20, 100, 5]]],
-    ['Combat & Behavior', [['theftChance', 'Theft success chance (%)', 0, 100, 1], ['penalty', 'Failure penalty (×stake)', 1, 3, 0.1],
-      ['witness', 'Witness / memory radius', 0, 600, 10], ['noise', 'Desperation noise (%)', 0, 50, 1]]]
+    ['Game feel', [['foodLvl', 'Food|(1 = scarce, 10 = plentiful)', 1, 10, 1], ['costLvl', 'Cost of living|(1 = cheap, 10 = costly)', 1, 10, 1]]],
+    // the old raw numbers, tucked away under "Advanced"
+    ['Robot speeds (arena units per tick)', [['niceSpeed', 'Nice speed', 0.5, 6, 0.1], ['badSpeed', 'Bad speed', 0.5, 6, 0.1], ['cunningSpeed', 'Cunning speed', 0.5, 6, 0.1], ['lonerSpeed', 'Loner speed', 0.5, 6, 0.1]], true],
+    ['Economy', [['startTokens', 'Starting tokens', 10, 500, 5], ['foodSpread', 'Food pushed to the edges (%)', 0, 100, 5],
+      ['smallPayout', 'Small node payout', 1, 100, 1], ['vaultPayout', 'Large vault payout', 2, 400, 2]], true],
+    ['Pairs and limits', [['maxBots', 'Most robots at once', 10, 300, 5], ['partPct', 'Pairs unpair at % of average robot', 50, 300, 5],
+      ['nicePairSpeed', 'Nice pair speed (%)', 20, 100, 5], ['cunningPairSpeed', 'Cunning pair speed (%)', 20, 100, 5], ['badPairSpeed', 'Bad pair speed (%)', 20, 100, 5]], true],
+    ['Combat and behavior', [['theftChance', 'Theft success chance (%)', 0, 100, 1], ['penalty', 'Failure penalty (×stake)', 1, 3, 0.1],
+      ['witness', 'Witness / memory radius', 0, 600, 10], ['noise', 'Desperation noise (%)', 0, 50, 1]], true]
   ];
+  /* The simple controls. Each one sets several of the raw numbers at once; level 5 and "Normal" are the standard game.
+     key = what is stored, off = the first level's number, raw(i) = the raw settings for the i-th choice. */
+  const CONTROLS = [
+    { key: 'foodLvl', off: 1, n: 10, raw: i => ({ smallMax: [9, 10, 10, 11, 12, 13, 14, 15, 16, 17][i], vaultMax: [3, 3, 4, 4, 4, 4, 4, 5, 5, 5][i] }) },
+    { key: 'costLvl', off: 1, n: 10, raw: i => ({ upkeep: [0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.115, 0.13, 0.15][i] }) },
+    { key: 'fadeMode', off: 0, n: 4, raw: i => [{ fadeStart: 0, fadeLength: 4 }, { fadeStart: 8, fadeLength: 8 }, { fadeStart: 5, fadeLength: 4 }, { fadeStart: 3, fadeLength: 3 }][i] },
+    { key: 'splitMode', off: 0, n: 4, raw: i => ({ splitAt: [0, 130, 180, 260][i] }) },
+    { key: 'pairMode', off: 0, n: 2, raw: i => ({ joinAt: [0, 35][i] }) }
+  ];
+  const CHOICES = [
+    ['fadeMode', 'Food runs out', ['Never', 'Slow', 'Normal', 'Fast']],
+    ['splitMode', 'Splitting', ['Off', 'Early', 'Normal', 'Late']],
+    ['pairMode', 'Pairing', ['Off', 'On']]
+  ];
+  const levelIndex = (c, v) => Math.max(0, Math.min(c.n - 1, Math.round(Number(v)) - c.off));
+  // the raw settings that a set of choices stands for
+  const derive = v => Object.assign({}, ...CONTROLS.map(c => c.raw(levelIndex(c, v[c.key] === undefined ? DEFAULTS[c.key] : v[c.key]))));
+  // older saved setups hold raw numbers only: pick the nearest level for each control they say something about
+  function inferLevels(values) {
+    const out = {};
+    for (const c of CONTROLS) {
+      if (!values || values[c.key] !== undefined) continue;
+      const keys = Object.keys(c.raw(0)).filter(k => values[k] !== undefined);
+      if (!keys.length) continue;
+      const range = k => { const a = Array.from({ length: c.n }, (_, i) => c.raw(i)[k]); return (Math.max(...a) - Math.min(...a)) || 1; };
+      let best = 0, bestD = Infinity;
+      for (let i = 0; i < c.n; i++) {
+        const d = keys.reduce((sum, k) => sum + Math.abs(values[k] - c.raw(i)[k]) / range(k), 0);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      out[c.key] = best + c.off;
+    }
+    return out;
+  }
+  // a label written "Main|(hint)" shows the hint on its own second line; indented keys sit under a parent row
+  const SUB_KEYS = new Set(['myNice', 'myLoner', 'myCunning', 'myBad', 'nice', 'bad', 'cunning', 'loner']);
+  const labelHtml = label => label.includes('|') ? label.replace('|', '<small>') + '</small>' : label;
+  const plain = label => label.replace('|', ' ');
   const fieldHtml = ([k, label, min, max, step]) =>
-    `<div class="field"><label for="f-${k}">${label}</label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" aria-label="${label}"><input type="number" id="f-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}" inputmode="decimal"></div>`;
-  const MY_FIELDS = [['myNice', 'Nice %', 0, 100, 1], ['myLoner', 'Loner %', 0, 100, 1], ['myCunning', 'Cunning %', 0, 100, 1], ['myBad', 'Bad %', 0, 100, 1], ['myStay', 'Stay on one style for (seconds)', 1, 300, 1]];
-  $('settingsBody').innerHTML = SETTINGS.map(([title, fields]) => `<h2>${title}</h2>` + fields.map(fieldHtml).join('')).join('');
+    `<div class="field${SUB_KEYS.has(k) ? ' sub' : ''}"><label for="f-${k}">${labelHtml(label)}</label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" aria-label="${plain(label)}"><input type="number" id="f-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}" inputmode="decimal"></div>`;
+  const MY_FIELDS = [['myNice', 'Nice %', 0, 100, 1], ['myLoner', 'Loner %', 0, 100, 1], ['myCunning', 'Cunning %', 0, 100, 1], ['myBad', 'Bad %', 0, 100, 1], ['myStay', 'Stay on one style|(seconds)', 1, 300, 1], ['mineSpeed', 'Your robot speed', 0.5, 6, 0.1]];
+  $('settingsBody').innerHTML = SETTINGS.filter(g => !g[2]).map(([title, fields]) => `<h2>${title}</h2>` + fields.map(fieldHtml).join('')).join('');
   $('settingsBody').insertAdjacentHTML('afterbegin', '<h2>Your robot</h2><div class="field"><label for="f-myBot">Add your robot</label><select id="f-myBot"><option value="1">Yes</option><option value="0">No</option></select></div>' +
-    MY_FIELDS.map(fieldHtml).join('') + '<div class="field"><label for="f-myReact">Also switch after each encounter</label><select id="f-myReact"><option value="1">Yes</option><option value="0">No</option></select></div><p id="myStayNote" class="muted"></p><p id="myMixNote" class="muted"></p>');
+    MY_FIELDS.map(fieldHtml).join('') + '<div class="field"><label for="f-myReact">Switch style after each encounter</label><select id="f-myReact"><option value="1">Yes</option><option value="0">No</option></select></div>');
+  $('f-myNice').closest('.field').insertAdjacentHTML('beforebegin', '<p class="cap">Chance of acting as each style</p>');
   [...$('settingsBody').querySelectorAll('h2')].find(h => h.textContent === 'Population').insertAdjacentHTML('afterend',
     '<div class="field"><label for="f-equalStart">Same number of each type</label><select id="f-equalStart"><option value="0">No</option><option value="1">Yes</option></select></div>');
   $('settingsBody').insertAdjacentHTML('beforeend',
-    '<h2>Appearance</h2><div class="field"><label for="f-icons">Icon style (changes right away)</label><select id="f-icons"><option value="shapes">Shapes</option><option value="robots">Robots</option></select></div>');
+    '<h2>Appearance</h2><div class="field"><label for="f-icons">Icon style<small>(changes right away)</small></label><select id="f-icons"><option value="shapes">Shapes</option><option value="robots">Robots</option></select></div>');
+  $('settingsBody').insertAdjacentHTML('beforeend',
+    '<details class="adv"><summary>Advanced</summary><p class="muted">These numbers were tuned to keep the four types close to even. A small change can swing the whole game.</p>' +
+    '<h2>Details</h2><p class="muted">What the settings above add up to right now.</p>' +
+    '<p class="muted"><b>Your robot.</b> <span id="myStayNote"></span> <span id="myMixNote"></span></p>' +
+    '<p class="muted"><b>Food.</b> <span id="foodNote"></span></p>' +
+    '<p class="muted"><b>Cost of living.</b> <span id="costNote"></span></p>' +
+    '<p class="muted"><b>Food runs out.</b> <span id="fadeNote"></span></p>' +
+    '<p class="muted"><b>Splitting.</b> <span id="splitDetail"></span></p>' +
+    '<p class="muted"><b>Pairing.</b> <span id="pairDetail"></span></p>' +
+    SETTINGS.filter(g => g[2]).map(([title, fields]) => `<h2>${title}</h2>` + fields.map(fieldHtml).join('')).join('') + '</details>');
   $('f-icons').value = iconStyle;
   $('f-icons').onchange = e => {
     iconStyle = e.target.value;
@@ -1796,7 +1856,10 @@ const Sim = (() => {
     buildIconUi(); buildRoster(); updateUi();
     $('splitNote').textContent = teamNote(sim.cfg);
   };
-  $('f-badPairSpeed').closest('.field').insertAdjacentHTML('afterend', '<p id="pairNote" class="muted"></p>');
+  // the pick-one controls sit under the two level sliders
+  $('f-costLvl').closest('.field').insertAdjacentHTML('afterend',
+    CHOICES.map(([k, label, opts]) => `<div class="field"><label for="f-${k}">${label}</label><select id="f-${k}">${opts.map((o, i) => `<option value="${i}">${o}</option>`).join('')}</select></div>`).join('') +
+    '<p id="pairNote" class="muted"></p>');
   const fieldsFor = k => $('settingsBody').querySelectorAll(`[data-k="${k}"]`);
   // "Same number of each type" = Yes links the four population sliders
   const TYPE_KEYS = ['nice', 'bad', 'cunning', 'loner'];
@@ -1806,9 +1869,17 @@ const Sim = (() => {
   // where pairs will really unpair, given the other two levels
   function showPairNote() {
     const n = k => Number($('f-' + k).value) || 0;
-    const floor = 2 * n('joinAt') + 20, cap = n('splitAt') > 0 ? n('splitAt') - 20 : 0;
-    $('pairNote').textContent = !n('joinAt') ? 'Pairing is off.'
-      : 'Nice, Bad and Cunning can pair with their own kind. Joining gives each 10 bonus tokens; pairs pay half upkeep and get double from small nodes.' + ` Pairs unpair when each robot reaches ${n('partPct')}% of the average robot (a pair counts as two), never below ${floor}${cap ? ` or above ${cap}` : ''}. A pair that becomes the richest robot alive unpairs at once.`;
+    const d = derive(Object.fromEntries(CONTROLS.map(c => [c.key, Number($('f-' + c.key).value)])));
+    const floor = 2 * d.joinAt + 20, cap = d.splitAt > 0 ? d.splitAt - 20 : 0;
+    $('pairNote').textContent = !d.joinAt ? 'Pairing is off.'
+      : 'Nice, Bad and Cunning robots that run low on tokens can pair with their own kind. Pairing gives them a boost and a better chance of surviving, and they unpair again once their tokens recover.';
+    $('pairDetail').textContent = !d.joinAt ? 'Off.'
+      : `A robot pairs with its own kind when it has fewer than ${d.joinAt} tokens. Joining gives each 10 bonus tokens; a pair pays half the upkeep and gets double from small nodes. A pair unpairs when each robot reaches ${n('partPct')}% of the average robot (a pair counts as two), never below ${floor}${cap ? ` or above ${cap}` : ''}, and at once if it becomes the richest robot alive. Loners and your robot never pair.`;
+    $('foodNote').textContent = `Level ${$('f-foodLvl').value}: up to ${d.smallMax} small nodes (${n('smallPayout')} tokens each) and ${d.vaultMax} vaults (${n('vaultPayout')} tokens) on the board at once.`;
+    $('costNote').textContent = `Level ${$('f-costLvl').value}: each robot loses ${d.upkeep} tokens a tick, about ${(d.upkeep * 30).toFixed(1)} a second.`;
+    $('fadeNote').textContent = !d.fadeStart ? 'Food never runs out.'
+      : `Food comes back less and less often from minute ${d.fadeStart}, and stops completely at minute ${d.fadeStart + d.fadeLength}.`;
+    $('splitDetail').textContent = d.splitAt > 0 ? `A robot with ${d.splitAt} tokens splits in two, each half keeping half. The board holds at most ${n('maxBots')} robots.` : 'Off.';
   }
   function showMix() {
     showPairNote();
@@ -1821,8 +1892,10 @@ const Sim = (() => {
       : `Total ${sum}%, scaled to 100%: ` + w.map((v, i) => `${names[i]} ${Math.round(v / sum * 100)}%`).join(', ') + '.';
   }
   const fillSettings = values => {
+    values = Object.assign({}, values, inferLevels(values));
     SETTINGS.forEach(([, fields]) => fields.forEach(([k]) => setField(k, values[k])));
     MY_FIELDS.forEach(([k]) => setField(k, values[k]));
+    CHOICES.forEach(([k]) => { $('f-' + k).value = String(values[k] === undefined ? DEFAULTS[k] : values[k]); });
     $('f-myBot').value = values.myBot ? '1' : '0';
     $('f-myReact').value = values.myReact ? '1' : '0';
     showMix();
@@ -1868,6 +1941,8 @@ const Sim = (() => {
       v = Math.max(min, Math.min(max, v));
       out[k] = Number.isInteger(step) && k !== 'upkeep' ? Math.round(v) : v;
     }
+    CHOICES.forEach(([k]) => { out[k] = Number($('f-' + k).value); });
+    Object.assign(out, derive(out)); // the simple controls decide these raw numbers
     out.equalStart = linked() ? 1 : 0;
     out.myBot = Number($('f-myBot').value);
     out.myReact = Number($('f-myReact').value);
@@ -1880,8 +1955,8 @@ const Sim = (() => {
     'Town of Cheaters': { nice: 10, bad: 8, cunning: 16, loner: 6 },
     'Mostly Nice': { nice: 30, bad: 2, cunning: 2, loner: 6 },
     'Raider Siege': { bad: 18, theftChance: 80 },
-    'Scarce Food': { smallMax: 7, vaultMax: 2, upkeep: 0.12 },
-    'Boom Times': { smallMax: 24, smallPayout: 18, vaultMax: 8, maxBots: 150, splitAt: 150 }
+    'Scarce Food': { foodLvl: 1, costLvl: 8 },
+    'Boom Times': { foodLvl: 10, costLvl: 3, splitMode: 1, maxBots: 150 }
   };
   const STORE = 'tokenArena.presets';
   function savedPresets() {
@@ -1912,8 +1987,9 @@ const Sim = (() => {
     $('presetMsg').textContent = '';
     if (!value) return;
     const typed = readFields(), mine = {};
-    for (const k of ['myBot', 'myNice', 'myLoner', 'myCunning', 'myBad', 'myStay', 'myReact']) mine[k] = typed[k];
-    fillSettings(Object.assign({}, DEFAULTS, mine, value.startsWith('u:') ? savedPresets()[name] : BUILT_IN[name]));
+    for (const k of ['myBot', 'myNice', 'myLoner', 'myCunning', 'myBad', 'myStay', 'myReact', 'mineSpeed']) mine[k] = typed[k];
+    const preset = value.startsWith('u:') ? savedPresets()[name] : BUILT_IN[name];
+    fillSettings(Object.assign({}, DEFAULTS, mine, inferLevels(preset), preset));
     $('presetMsg').textContent = 'Loaded. Apply & Restart to use it.';
   };
   $('presetSave').onclick = () => {

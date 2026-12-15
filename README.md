@@ -24,6 +24,6 @@ A robot survival simulation that runs in any web browser, with a mouse or a touc
 
 - Pause, step, change the speed, or start a new random run. **Replay Same Start** reruns the same starting layout.
 - Click a robot to see where it is heading (blue), who it is running from (red) and who is coming for it (orange).
-- **Settings** has every number in the game, plus presets. **Batch Test** runs many games and reports who tends to win.
+- **Settings** has simple controls for the robot counts, food, cost of living, how fast food runs out, splitting and pairing, plus presets. An **Advanced** section holds every raw number. **Batch Test** runs many games and reports who tends to win.
 
 It is one file, `index.html`, with no libraries and nothing to install.
