@@ -85,6 +85,28 @@
   #tabs { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); gap: 8px; flex-wrap: wrap; }
   #levels { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-right: auto; font-size: 11px; color: var(--muted); }
   #levels b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .helpbtn { margin-left: 10px; }
+  #help .modal { width: min(700px, 100%); }
+  #help header { display: flex; align-items: center; gap: 10px; }
+  #help header .faces { display: flex; gap: 4px; margin-left: auto; }
+  #help header svg.ic.bot { width: 24px; height: 24px; vertical-align: 0; }
+  #help h2 { margin: 18px 0 8px; }
+  #help h2:first-child { margin-top: 10px; }
+  #help p { margin: 0 0 8px; line-height: 1.5; font-size: 13px; }
+  #help ul { margin: 0 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.55; }
+  .hgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+  .hcard { border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 10px; padding: 10px 12px; background: rgba(255,255,255,.02); }
+  .hcard .top { display: flex; align-items: center; gap: 10px; }
+  .hcard .top svg.ic.bot { width: 42px; height: 42px; vertical-align: 0; }
+  .hcard h3 { margin: 0; font-size: 15px; color: var(--c); }
+  .hcard .tag { color: var(--muted); font-size: 12px; }
+  .hcard p { margin: 7px 0 0; font-size: 12.5px; line-height: 1.45; }
+  .hcard .up, .hcard .down { font-weight: 600; }
+  .hcard .up { color: #5ee696; }
+  .hcard .down { color: #ff8a8a; }
+  .hmine { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .hmine svg.ic.bot { width: 42px; height: 42px; flex: none; vertical-align: 0; }
+  .hmine p { margin: 0; }
   details.adv { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
   details.adv summary { cursor: pointer; color: var(--text); font-weight: 600; padding: 4px 0; }
   .scroller { flex: 1; overflow: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
@@ -179,6 +201,8 @@
     .field input[type=range] { height: 32px; }
   }
   @media (max-width: 520px) {
+    .hgrid { grid-template-columns: 1fr; }
+    .helpbtn { margin-left: 0; }
     .field { grid-template-columns: 1fr 78px; row-gap: 0; padding: 4px 0; border-bottom: 1px solid var(--line); }
     .field.sub { grid-template-columns: 1fr 78px; margin-left: 8px; padding-left: 10px; }
     .field select { grid-column: 1 / -1; grid-row: 2; margin-bottom: 4px; min-width: 140px; }
@@ -204,6 +228,7 @@
       <button id="replayBtn">Replay Same Start</button>
       <button id="settingsBtn">Settings</button>
       <button id="batchBtn">Batch Test</button>
+      <button id="helpBtn" class="helpbtn" title="How the game works">Help</button>
       <div class="stats"><span>Time <b id="tick">0:00</b></span><span>Living bots <b id="alive">0</b></span></div>
     </div>
     <div id="arenaWrap">
@@ -285,6 +310,14 @@
   </div>
 </div>
 
+<div class="overlay" id="help" role="dialog" aria-modal="true" aria-label="How Bot Battle works">
+  <div class="modal">
+    <header><span>How Bot Battle works</span><span class="faces" id="helpFaces"></span></header>
+    <div class="body" id="helpBody"></div>
+    <footer><button id="helpClose" class="primary">Got it</button></footer>
+  </div>
+</div>
+
 <div class="overlay" id="batch" role="dialog" aria-modal="true" aria-label="Batch test">
   <div class="modal">
     <header>Batch test</header>
@@ -327,7 +360,7 @@ const Sim = (() => {
     niceSpeed: 2.7, badSpeed: 3.5, cunningSpeed: 2.7, lonerSpeed: 2.8, mineSpeed: 3.0,
     splitAt: 180, maxBots: 80,
     joinAt: 35, partPct: 150, nicePairSpeed: 70, cunningPairSpeed: 100, badPairSpeed: 100,
-    myBot: 1, myNice: 25, myLoner: 25, myCunning: 25, myBad: 25, myStay: 30, myReact: 1
+    myBot: 0, myNice: 25, myLoner: 25, myCunning: 25, myBad: 25, myStay: 30, myReact: 1
   };
   const MIX = [['nice', 'myNice'], ['loner', 'myLoner'], ['cunning', 'myCunning'], ['bad', 'myBad']];
 
@@ -994,9 +1027,9 @@ const Sim = (() => {
   const ICON_STORE = 'tokenArena.icons';
   let iconStyle = 'robots';
   try { if (localStorage.getItem(ICON_STORE) === 'shapes') iconStyle = 'shapes'; } catch (e) { /* storage blocked */ }
-  const icon = type => {
+  const icon = (type, robots) => {
     const c = INFO[type].color;
-    if (iconStyle === 'robots') {
+    if (iconStyle === 'robots' || robots) {
       const parts = ROBOTS[type].map(p => 'line' in p
         ? `<path d="${p.d}" fill="none" stroke="${p.line || c}" stroke-width="${p.w}" stroke-linecap="round"/>`
         : `<path d="${p.d}" fill="${p.fill || c}"/>`).join('');
@@ -2096,6 +2129,56 @@ const Sim = (() => {
       line('First among final five', t => pct(job.first[t], job.reached)) +
       `</tbody></table><p class="muted">Average run ${(job.ticks / job.done / TPS / 60).toFixed(1)} min.<br>${job.reached} of ${job.done} got down to five robots.<br>${job.one} of ${job.done} ended with only one type left.</p>` + mineReport(job);
   }
+  /* ---------- help overview ---------- */
+  const HELP_TYPES = {
+    nice: ['Trusting teammate', 'Waits at a vault for a partner and shares the payout evenly. Runs away from robots it has learned to distrust. When it is low on tokens it can pair up with another Nice robot.',
+      'Steady income from vaults, and it gains the most from pairing and splitting.', 'A Cunning partner can betray it and take the whole vault, and Bad robots raid it.'],
+    bad: ['Raider', 'Hunts the richest robot nearby and tries to take its tokens by force. It is the fastest type, and it lives off other robots rather than collecting food or opening vaults.',
+      'One successful raid can win a lot, and its speed catches most targets.', 'A failed raid costs far more than it would have won, and every robot that sees a raid blacklists the raider.'],
+    cunning: ['Con artist', 'Acts cooperative at a vault, then betrays a Nice partner and keeps the whole payout. It only collects half from small nodes.',
+      'One betrayal pays double a fair share.', 'It needs Nice robots to exploit, and once they have blacklisted it there are few safe targets left.'],
+    loner: ['Solo farmer', 'Collects small nodes by itself and keeps its distance from everyone else. It never pairs and does not open vaults.',
+      'Rarely raided or conned, because it stays away from other robots.', 'Income is slow when food is thin, and it never gets the help of pairing.']
+  };
+  $('helpFaces').innerHTML = ['nice', 'bad', 'cunning', 'loner', 'mine'].map(t => icon(t, true)).join('');
+  $('helpBody').innerHTML = `
+    <h2>The goal</h2>
+    <p>Robots roam the arena collecting tokens. Every robot burns a few tokens all the time just to stay alive, and a robot with none left is out. The aim is to be the last type standing.</p>
+    <p>Small nodes pay a single robot. Vaults need two robots at once to open, and pay them both. After a few minutes the food starts to run out, so every game ends.</p>
+    <h2>When the game ends</h2>
+    <p>The game ends as soon as only one type has robots left. That type wins, and a summary shows the top five, how many robots started, split and died, and how long it ran. If the last robots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching.</p>
+    <h2>The four types</h2>
+    <div class="hgrid">${['nice', 'bad', 'cunning', 'loner'].map(t => `
+      <div class="hcard" style="--c:${INFO[t].color}">
+        <div class="top">${icon(t, true)}<div><h3>${INFO[t].label}</h3><div class="tag">${HELP_TYPES[t][0]}</div></div></div>
+        <p>${HELP_TYPES[t][1]}</p>
+        <p><span class="up">Strength:</span> ${HELP_TYPES[t][2]}</p>
+        <p><span class="down">Weakness:</span> ${HELP_TYPES[t][3]}</p>
+      </div>`).join('')}
+    </div>
+    <h2>What else can happen</h2>
+    <ul>
+      <li><b>Split:</b> a robot that gets rich enough splits in two, and each half keeps half the tokens.</li>
+      <li><b>Pair:</b> Nice, Bad and Cunning robots that run low on tokens can pair with their own kind. A pair gets a bonus, pays less upkeep and gathers more food.</li>
+      <li><b>Unpair:</b> a pair breaks up again once its tokens recover.</li>
+      <li><b>Memory:</b> robots that see a betrayal or a raid remember who did it. Nice robots avoid anyone on their blacklist.</li>
+      <li><b>Desperation:</b> a robot that is nearly out of tokens sometimes acts out of character.</li>
+    </ul>
+    <h2>Your robot</h2>
+    <div class="hmine">${icon('mine', true)}<p>Your robot is off by default. To add it, open Settings and set “Add your robot” to Yes. It shows up as the pink robot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often or after an encounter. It can’t pair or split, and it doesn’t count toward which type wins.</p></div>
+    <h2>Using the board</h2>
+    <ul>
+      <li><b>Click a robot</b> to see its details. A blue line shows where it is heading, red lines show who it is running from, and orange lines show who is coming for it.</li>
+      <li>The <b>roster</b> lists every robot with its tokens, and the chart tracks each type’s average over time.</li>
+      <li><b>Replay Same Start</b> reruns the same starting layout. <b>New Random Run</b> starts a fresh one.</li>
+      <li><b>Settings</b> changes food, upkeep, splitting, pairing and more. <b>Batch Test</b> plays many games at once and reports which types come out on top.</li>
+    </ul>`;
+  let resumeAfterHelp = true;
+  function openHelp() { resumeAfterHelp = playing; setPlaying(false); $('help').classList.add('open'); $('helpBody').scrollTop = 0; }
+  function closeHelp() { $('help').classList.remove('open'); setPlaying(resumeAfterHelp); }
+  $('helpBtn').onclick = openHelp;
+  $('helpClose').onclick = closeHelp;
+  $('help').addEventListener('click', e => { if (e.target === $('help')) closeHelp(); });
   $('batchBtn').onclick = openBatch;
   $('batchRun').onclick = runBatch;
   $('batchStop').onclick = () => { if (batch) batch.stopped = true; };
@@ -2113,6 +2196,7 @@ const Sim = (() => {
     if (e.key === 'Escape') {
       if ($('settings').classList.contains('open')) closeSettings();
       else if ($('batch').classList.contains('open')) closeBatch();
+      else if ($('help').classList.contains('open')) closeHelp();
       else $('end').classList.remove('open');
       return;
     }
