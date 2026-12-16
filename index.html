@@ -163,14 +163,17 @@
   tbody tr.me { background: rgba(228,95,208,.16); box-shadow: inset 3px 0 0 #e45fd0; }
   tbody tr.sel { background: #2b3760; }
   tbody tr.dead td { opacity: .4; }
-  #rows td:first-child { overflow: hidden; text-overflow: ellipsis; white-space: pre; line-height: 1.3; }
+  #rows td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: pre; line-height: 1.3; }
+  #roster th.pos, #rows td.pos { padding: 0 2px; text-align: right; text-overflow: clip; }
+  #rows td.pos { color: var(--muted); opacity: .55; font-size: 10px; font-variant-numeric: tabular-nums; }
+  #rows tr.dead td.pos { opacity: .3; }
   .x2 { color: var(--muted); opacity: .7; }
-  #rows td:nth-child(5) { font-size: 11px; letter-spacing: -.02em; white-space: nowrap; }
+  #rows td:nth-child(6) { font-size: 11px; letter-spacing: -.02em; white-space: nowrap; }
   .tb { position: relative; height: 3px; margin-top: 3px; border-radius: 2px; background: rgba(255,255,255,.14); }
   .tb i { display: block; height: 100%; border-radius: 2px; }
-  #rows td:nth-child(2) { white-space: nowrap; }
+  #rows td:nth-child(3) { white-space: nowrap; }
   td.tok { font-variant-numeric: tabular-nums; text-align: right; }
-  #rows td:nth-child(4) { color: var(--muted); opacity: .75; font-size: 11px; white-space: nowrap; padding-right: 4px; }
+  #rows td:nth-child(5) { color: var(--muted); opacity: .75; font-size: 11px; white-space: nowrap; padding-right: 4px; }
   th.tok { text-align: right; }
   svg.ic { width: 12px; height: 12px; flex: none; vertical-align: -1px; }
   svg.ic.bot { width: 15px; height: 15px; vertical-align: -3px; }
@@ -314,8 +317,9 @@
       </div>
       <div class="scroller" id="roster">
         <table>
-          <colgroup><col style="width:24%"><col style="width:13%"><col style="width:26%"><col style="width:20%"><col style="width:17%"></colgroup>
+          <colgroup><col style="width:7%"><col style="width:22%"><col style="width:12%"><col style="width:24%"><col style="width:19%"><col style="width:16%"></colgroup>
           <thead><tr>
+            <th class="pos" title="Place on the ladder: living robots by tokens, then the latest to die">#</th>
             <th>Name</th>
             <th data-sort="type" tabindex="0">Type</th>
             <th data-sort="tokens" tabindex="0" class="tok">Tokens</th>
@@ -1443,28 +1447,30 @@ const Sim = (() => {
   }
 
   // the five best finishers: living robots by tokens, then the rest by who lasted longest
-  function top5Rows() {
+  function finishOrder() {
     const alive = sim.bots.filter(b => b.alive).sort((x, y) => y.tokens - x.tokens || x.id - y.id);
     const gone = sim.bots.filter(b => !b.alive).sort((x, y) => y.died - x.died || x.id - y.id);
-    return alive.concat(gone).slice(0, 5).map((b, i) => [
+    return alive.concat(gone);
+  }
+
+  function top5Rows() {
+    return finishOrder().slice(0, 5).map((b, i) => [
       `${['1st', '2nd', '3rd', '4th', '5th'][i]} · ${icon(kindOf(b))} ${b.name}${b.partner && b.alive ? ' (paired)' : ''}`,
       b.alive ? `${Math.round(b.tokens)} tokens` : `out at ${clock(b.died)}`]);
   }
 
   function checkEnd() {
-    // the game ends on the four types; your robot does not keep it going
-    const startTypes = TYPES.filter(t => sim.cfg[t] > 0);
+    // the game ends when one side is left: the four types are sides, and your robot is one of its own
+    const sidesAtStart = TYPES.filter(t => sim.cfg[t] > 0).length + (sim.mine ? 1 : 0);
     const living = sim.bots.filter(b => b.alive);
-    const liveTypes = new Set(living.filter(b => !b.mine).map(b => b.type));
-    const standardLeft = living.some(b => !b.mine), mineOnly = living.length && !standardLeft && startTypes.length > 0;
-    if (living.length && !mineOnly && !(liveTypes.size === 1 && startTypes.length > 1)) return;
+    if (living.length && !(new Set(living.map(kindOf)).size === 1 && sidesAtStart > 1)) return;
     endShown = true;
     if (!sim.bots.length) return;
     sample(); setPlaying(false); updateUi();
-    // if the last robots of different types ran out on the same tick, it is a tie between those types
+    // if the last robots of different sides ran out on the same tick, it is a tie between those types
     const lastDied = living.length ? 0 : Math.max(...sim.bots.map(x => x.died));
-    const tied = living.length ? [] : [...new Set(sim.bots.filter(x => x.died === lastDied && !x.mine).map(x => x.type))];
-    const winner = living.length ? kindOf(living.find(b => !b.mine) || living[0]) : tied.length === 1 ? tied[0] : null;
+    const tied = living.length ? [] : [...new Set(sim.bots.filter(x => x.died === lastDied).map(kindOf))];
+    const winner = living.length ? kindOf(living[0]) : tied.length === 1 ? tied[0] : null;
     $('endTitle').innerHTML = winner ? `${icon(winner)} ${winner === 'mine' ? 'Your robot' : INFO[winner].label + ' robots'} outlasted everyone`
       : tied.length > 1 ? `Tie: ${tied.map(t => icon(t) + ' ' + INFO[t].label).join(' and ')} ran out together` : 'No robots survived';
     const t = sim.totals;
@@ -1481,6 +1487,8 @@ const Sim = (() => {
     if (sim.mine) items.unshift(['Your robot', sim.mine.alive
       ? `${Math.round(sim.mine.tokens)} tokens, ${placeText(sim.mine).split(' ')[0]}`
       : `ran out at ${clock(sim.mine.died)}`]);
+    // still alive, the line above already gives the place
+    if (sim.mine && !sim.mine.alive) items.splice(1, 0, ['Your robot finished', ordinal(1 + finishOrder().indexOf(sim.mine))]);
     const row = ([k, v], cls) => `<span${cls ? ` class="${cls}"` : ''}>${k}</span><span>${v}</span>`;
     const st = teamStandings();
     const standings = `<b class="head">Team Standings <small>each type’s best ${st.top}, living or dead · lowest average position is 1st</small></b>` +
@@ -1812,10 +1820,10 @@ const Sim = (() => {
   function addRow(b) {
     const tr = document.createElement('tr');
     tr.tabIndex = 0; tr.dataset.id = b.id;
-    tr.innerHTML = `<td>${b.name}</td><td>${icon(kindOf(b))}</td><td class="tok"></td><td class="tok"></td><td></td>`;
+    tr.innerHTML = `<td class="pos"></td><td>${b.name}</td><td>${icon(kindOf(b))}</td><td class="tok"></td><td class="tok"></td><td></td>`;
     $('rows').appendChild(tr);
-    const [, , tok, range, status] = tr.children;
-    const row = { tr, types: tr.children[1], tok, range, status, key: '' };
+    const [pos, , , tok, range, status] = tr.children;
+    const row = { tr, pos, types: tr.children[2], tok, range, status, key: '' };
     rows.set(b.id, row);
     return row;
   }
@@ -1873,9 +1881,11 @@ const Sim = (() => {
 
   function updateRoster() {
     const listed = listedBots();
+    const places = new Map(finishOrder().map((b, i) => [b.id, i + 1]));
     for (const b of listed) {
       const row = rows.get(b.id) || addRow(b);
-      const nameCell = row.tr.firstChild;
+      if (row.pos.textContent !== String(places.get(b.id))) row.pos.textContent = places.get(b.id);
+      const nameCell = row.tr.children[1];
       const name = pairName(b, ' +\n'), p = b.partner;
       if (nameCell.textContent !== name) { nameCell.textContent = name; nameCell.title = pairName(b); }
       const sel = b === selected || (!!p && p === selected);
@@ -2455,8 +2465,8 @@ const Sim = (() => {
         if (run.tick % 10 && run.tick < job.cap) continue;
         const living = run.bots.filter(b => b.alive && !b.mine);
         if (!five && living.length <= 5) five = richest(living);
-        const oneType = new Set(living.map(b => b.type)).size <= 1;
-        if (run.tick >= job.cap || !living.length || (oneType && five)) { record(living); run = null; }
+        const sides = new Set(living.map(b => b.type)).size + (run.mine && run.mine.alive ? 1 : 0);
+        if (run.tick >= job.cap || !sides || (sides === 1 && five)) { record(living); run = null; }
       }
       const finished = job.stopped || job.done >= job.total;
       showBatch(job, finished);
@@ -2503,7 +2513,7 @@ const Sim = (() => {
     <p>Robots roam the arena collecting tokens. Every robot burns a few tokens all the time just to stay alive, and a robot with none left is out. The aim is to be the last type standing.</p>
     <p>Small nodes pay a single robot. Vaults need two robots at once to open, and pay them both. Once only a few robots are left (10 as standard), the food starts to run out, so every game ends.</p>
     <h2>When the game ends</h2>
-    <p>The game ends as soon as only one type has robots left. That type wins, and a summary shows the individual top five, the team standings, how many robots started and died, and how long it ran. If the last robots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching, and the Last Result button brings it back until you start a new run.</p>
+    <p>The game ends as soon as only one type has robots left. If you have added your robot, it counts as a side of its own, so the game goes on until only one type, or only your robot, is left. The side that is left wins, and a summary shows the individual top five, the team standings, how many robots started and died, and how long it ran. If the last robots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching, and the Last Result button brings it back until you start a new run.</p>
     <h2>The four types</h2>
     <div class="hgrid">${['nice', 'bad', 'cunning', 'loner'].map(t => `
       <div class="hcard" style="--c:${INFO[t].color}">
@@ -2525,7 +2535,7 @@ const Sim = (() => {
       <li><b>Early and late:</b> Bad robots often lead early, while Nice robots fall behind. In longer games this tends to reverse, as raiders run short of easy targets and Nice robots’ steady vault income adds up.</li>
     </ul>
     <h2>Your robot</h2>
-    <div class="hmine">${icon('mine', true)}<p>Your robot is off by default. To add it, open Settings and set “Add your robot” to Yes. It shows up as the pink robot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often or after an encounter. It can’t pair, and it doesn’t count toward which type wins.</p></div>
+    <div class="hmine">${icon('mine', true)}<p>Your robot is off by default. To add it, open Settings and set “Add your robot” to Yes. It shows up as the pink robot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often or after an encounter. It can’t pair. It counts as a side of its own, so it can win the game, but it belongs to no team in Team Standings.</p></div>
     <h2>Using the board</h2>
     <ul>
       <li><b>Click a robot</b> to see its details. A blue line shows where it is heading, red lines show who it is running from, and orange lines show who is coming for it.</li>
