@@ -109,7 +109,19 @@
   #mineCard[hidden] { display: none; }
   #mineCard .lbl { flex-wrap: wrap; column-gap: 5px; white-space: normal; }
   #mineMix { margin-left: auto; }
-  #mineNow { font-size: 12px; font-variant-numeric: tabular-nums; }
+  #mineCard { container-type: inline-size; }
+  #mineNow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  /* fixed widths either side, so the bar stays put and only its dot moves */
+  #mineNow span:first-child { flex: 0 0 168px; white-space: nowrap; }
+  #mineNow b.place { flex: 0 0 74px; text-align: right; }
+  /* last place at the left end, first at the right, with a tick halfway */
+  #mineNow .rank { position: relative; flex: 1 1 0; align-self: center; height: 2px; margin: 0 5px; background: var(--muted); }
+  #mineNow .rank::before { content: ''; position: absolute; left: 50%; top: -3px; width: 1px; height: 8px; background: var(--muted); opacity: .6; }
+  /* the end posts: last place and first place */
+  #mineNow .rank::after { content: ''; position: absolute; left: -2px; right: -2px; top: -5px; height: 12px; border: solid var(--text); border-width: 0 2px; }
+  #mineNow .rank i { position: absolute; z-index: 1; top: -3px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #e45fd0; }
+  /* a narrow box gives the bar its own line */
+  @container (max-width: 345px) { #mineNow .rank { order: 1; flex: 0 0 145px; margin: 6px 5px 4px auto; } }
   @container (max-width: 390px) { #cards { grid-template-columns: repeat(2, 1fr); } }
   #chartCap { font-size: 11px; color: var(--muted); margin: 0 0 4px; }
   #chartCap b { color: var(--text); font-weight: 600; }
@@ -125,8 +137,10 @@
 
   /* Roster / log */
   #lower { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-  #tabs { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); gap: 8px; flex-wrap: wrap; }
-  #levels { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-right: auto; font-size: 11px; color: var(--muted); }
+  #tabs { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); gap: 8px; }
+  #tabSeg { flex: none; }
+  #levels { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; gap: 2px 12px; font-size: 11px; color: var(--muted); }
+  #playBtn2 { flex: none; min-width: 64px; height: 28px; font-size: 12px; }
   #levels b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
   .helpbtn { margin-left: 10px; }
   #help .modal { width: min(700px, 100%); }
@@ -179,6 +193,7 @@
   svg.ic.bot { width: 15px; height: 15px; vertical-align: -3px; }
   #log { padding: 4px 10px; display: none; }
   #log div { padding: 3px 0; border-bottom: 1px solid rgba(39,49,71,.55); }
+  #log .bal { font-variant-numeric: tabular-nums; white-space: nowrap; }
   #log .t { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
 
   /* Modals */
@@ -204,11 +219,15 @@
   .field input[type=number] { width: 100%; height: 28px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 0 6px; font: inherit; }
   .field input[type=range] { width: 100%; }
   .endgrid { display: grid; grid-template-columns: 1fr auto; gap: 5px 16px; margin-top: 10px; }
-  .endgrid span:nth-of-type(odd) { color: var(--muted); }
-  .endgrid span:nth-of-type(even) { text-align: right; font-variant-numeric: tabular-nums; }
+  .endgrid > span:nth-of-type(odd) { color: var(--muted); }
+  .endgrid > span:nth-of-type(even) { text-align: right; font-variant-numeric: tabular-nums; }
   .endgrid .head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
   .endgrid .head small { display: block; font-weight: 400; color: var(--muted); }
   .endgrid span.ind { padding-left: 16px; }
+  /* place, icon and name each in their own column, so they line up down the list */
+  .who { display: inline-grid; grid-template-columns: 34px 16px auto; column-gap: 8px; align-items: center; }
+  .who .ic { justify-self: center; }
+  .who small { color: var(--muted); font-weight: 400; font-size: 12px; font-variant-numeric: tabular-nums; margin-left: 4px; }
   #endTitle { display: flex; align-items: center; gap: 8px; }
   .muted { color: var(--muted); }
   button:disabled { opacity: .4; cursor: default; }
@@ -314,6 +333,7 @@
       <div id="tabs">
         <div class="seg" id="tabSeg"><button data-tab="roster" class="on">Live roster</button><button data-tab="log">Event log</button></div>
         <div id="levels"></div>
+        <button id="playBtn2" class="primary">Pause</button>
       </div>
       <div class="scroller" id="roster">
         <table>
@@ -549,6 +569,8 @@ const Sim = (() => {
 
     const ENCOUNTERS = ['theft', 'fail', 'betray', 'coop'];
     const emit = e => {
+      e.now = e.b ? [e.a.tokens, e.b.tokens] : [e.a.tokens]; // for the event log
+      if (!e.was) e.was = e.now;
       sim.events.push(e);
       if (cfg.myReact && ENCOUNTERS.includes(e.t)) for (const x of [e.a, e.b]) if (x.mine) x.moodDue = true;
     };
@@ -572,9 +594,10 @@ const Sim = (() => {
       const p = bot.partner;
       if (p) bot.partner = p.partner = null;
       if (bot.firstDied === undefined) bot.firstDied = sim.tick; // its place on the bench
+      const was = [bot.tokens];
       bot.alive = false; bot.tokens = 0; bot.low = 0; bot.died = sim.tick; bot.waiting = false;
       sim.totals.deaths++;
-      emit({ t: 'death', a: bot });
+      emit({ t: 'death', a: bot, was });
       if (p) kill(p); // a pair shares its tokens, so it runs out together
     }
 
@@ -600,7 +623,7 @@ const Sim = (() => {
       b.immune = 90; b.stun = 0; b.cooldown = 90; b.bondUntil = sim.tick + 150;
       b.waiting = false; b.noisy = false; b.vault = null; b.waitTime = 0; b.restUntil = 0; b.noiseUntil = 0;
       sim.totals.revived++;
-      emit({ t: 'revive', a: b });
+      emit({ t: 'revive', a: b, was: [0] });
       return true;
     }
 
@@ -624,6 +647,7 @@ const Sim = (() => {
     const agreeable = (a, b) => a.type === b.type && canPair(b) && !a.blacklist.has(b.id) && !b.blacklist.has(a.id);
 
     function join(a, b) {
+      const was = [a.tokens, b.tokens];
       const each = (a.tokens + b.tokens) / 2 + 10; // a second chance: 10 bonus tokens apiece
       a.tokens = b.tokens = each;
       for (const x of [a, b]) { x.low = Math.min(x.low, each); x.peak = Math.max(x.peak, each); x.waiting = false; x.noisy = false; x.waitTime = 0; }
@@ -632,7 +656,7 @@ const Sim = (() => {
       for (const id of b.blacklist) a.blacklist.add(id);
       b.blacklist = new Set(a.blacklist);
       for (const o of sim.bots) if (o.blacklist.has(a.id) || o.blacklist.has(b.id)) { o.blacklist.add(a.id); o.blacklist.add(b.id); }
-      emit({ t: 'pair', a, b });
+      emit({ t: 'pair', a, b, was });
     }
 
     function part(a) {
@@ -855,6 +879,7 @@ const Sim = (() => {
     function attemptTheft(a, v) {
       const strong = a.partner ? 1.5 : 1; // a pair takes more and misses less
       const stake = Math.min(wealth(v), Math.max(10, Math.min(60, wealth(v) * 0.3)) * strong);
+      const was = [a.tokens, v.tokens];
       a.cooldown = 60; v.immune = 75;
       a.harm++;
       // Victim and witnesses now know this raider
@@ -863,7 +888,7 @@ const Sim = (() => {
       if (rng() * 100 < cfg.theftChance + (a.partner ? 15 : 0)) {
         take(v, stake); gain(a, stake);
         sim.totals.thefts++; sim.totals.stolen += stake;
-        emit({ t: 'theft', a, b: v, amt: stake });
+        emit({ t: 'theft', a, b: v, amt: stake, was });
         if (v.tokens < 0.5) kill(v);
       } else {
         const loss = Math.min(wealth(a), stake * cfg.penalty);
@@ -871,13 +896,14 @@ const Sim = (() => {
         const dx = a.x - v.x, dy = a.y - v.y, d = Math.hypot(dx, dy) || 1;
         a.vx = dx / d * 14; a.vy = dy / d * 14; a.stun = 18;
         sim.totals.fails++;
-        emit({ t: 'fail', a, b: v, amt: loss });
+        emit({ t: 'fail', a, b: v, amt: loss, was });
         if (a.tokens < 0.5) kill(a);
       }
     }
 
     function openVault(v, a, b) {
       const pay = cfg.vaultPayout;
+      const had = { [a.id]: a.tokens, [b.id]: b.tokens };
       const cunningA = a.act === 'cunning', cunningB = b.act === 'cunning';
       if (cunningA !== cunningB) {
         const thief = cunningA ? a : b, victim = cunningA ? b : a;
@@ -886,12 +912,12 @@ const Sim = (() => {
         victim.blacklist.add(thief.id);
         const witnesses = [];
         near(v, cfg.witness, o => { if (o !== thief && o !== victim) { o.blacklist.add(thief.id); witnesses.push(o); } });
-        emit({ t: 'betray', a: thief, b: victim, amt: pay, x: v.x, y: v.y, witnesses });
+        emit({ t: 'betray', a: thief, b: victim, amt: pay, x: v.x, y: v.y, witnesses, was: [had[thief.id], had[victim.id]] });
       } else {
         gain(a, pay / 2); gain(b, pay / 2);
         if (!cunningA) { a.coop++; b.coop++; }
         sim.totals.splits++;
-        emit({ t: 'coop', a, b, amt: pay / 2, x: v.x, y: v.y });
+        emit({ t: 'coop', a, b, amt: pay / 2, x: v.x, y: v.y, was: [had[a.id], had[b.id]] });
       }
       a.waitTime = b.waitTime = 0; a.waiting = b.waiting = false;
       consume(v);
@@ -1223,7 +1249,7 @@ const Sim = (() => {
 
   function setPlaying(p) {
     playing = p; accumulator = 0;
-    $('playBtn').textContent = p ? 'Pause' : 'Play';
+    $('playBtn').textContent = $('playBtn2').textContent = p ? 'Pause' : 'Play';
   }
 
   let holdUntil = 0; // real time until which the game waits for a revival to play out
@@ -1262,8 +1288,14 @@ const Sim = (() => {
   }
   const pairName = (b, gap = ' + ') => !b.partner ? b.name : b.lead ? b.name + gap + b.partner.name : b.partner.name + gap + b.name;
   const who = b => `${icon(kindOf(b))} ${pairName(b)}`;
-  function log(html) {
-    logLines.unshift(`<div><span class="t">${clock(sim.tick)}</span>${html}</div>`);
+  // " (45 → 56)" for each robot named in the line, in the order they are named
+  const change = e => e.was.map((w, i) => {
+    const from = Math.ceil(w), to = Math.ceil(e.now[i]);
+    if (e.t === 'death' && !from) return ''; // the raid line above already showed it reaching 0
+    return ` <span class="bal" style="color:${INFO[kindOf(i ? e.b : e.a)].color}">(${from} → ${to})</span>`;
+  }).join('');
+  function log(html, e) {
+    logLines.unshift(`<div><span class="t">${clock(sim.tick)}</span>${html}${change(e)}</div>`);
     if (logLines.length > 80) logLines.pop();
     logDirty = true;
   }
@@ -1274,27 +1306,27 @@ const Sim = (() => {
         case 'harvest': pop(e.a, e.amt); break;
         case 'coop':
           fx('tether', { a: e.a, b: e.b, x: e.x, y: e.y }, 900); pop(e.a, e.amt); pop(e.b, e.amt);
-          log(`${who(e.a)} and ${who(e.b)} shared a vault (+${Math.round(e.amt)} each)`); break;
+          log(`${who(e.a)} and ${who(e.b)} shared a vault (+${Math.round(e.amt)} each)`, e); break;
         case 'betray':
           fx('bolt', { a: e.a, b: e.b, x: e.x, y: e.y, seed: Math.random() * 100 }, 1000); pop(e.a, e.amt);
           fx('ring', { x: e.x, y: e.y, r: sim.cfg.witness, color: '#ffd23f' }, 900);
-          log(`${who(e.a)} <b>betrayed</b> ${who(e.b)} and took ${e.amt}${e.witnesses.length ? `, ${e.witnesses.length} saw it` : ''}`); break;
+          log(`${who(e.a)} <b>betrayed</b> ${who(e.b)} and took ${e.amt}${e.witnesses.length ? `, ${e.witnesses.length} saw it` : ''}`, e); break;
         case 'theft':
           fx('flash', { a: e.a, b: e.b }, 500); pop(e.a, e.amt); pop(e.b, -e.amt);
-          log(`${who(e.a)} stole ${Math.round(e.amt)} from ${who(e.b)}`); break;
+          log(`${who(e.a)} stole ${Math.round(e.amt)} from ${who(e.b)}`, e); break;
         case 'fail':
           fx('flash', { a: e.a, b: e.b }, 500); pop(e.a, -e.amt);
-          log(`${who(e.a)} failed to rob ${who(e.b)} and lost ${Math.round(e.amt)}`); break;
+          log(`${who(e.a)} failed to rob ${who(e.b)} and lost ${Math.round(e.amt)}`, e); break;
         case 'pair':
           fx('ring', { x: e.a.x, y: e.a.y, r: 45, color: INFO[kindOf(e.a)].color }, 700);
-          log(`${icon(kindOf(e.a))} ${e.a.name} and ${e.b.name} joined as ${e.a.name} + ${e.b.name}`); break;
+          log(`${icon(kindOf(e.a))} ${e.a.name} and ${e.b.name} joined as ${e.a.name} + ${e.b.name}`, e); break;
         case 'unpair':
           fx('ring', { x: e.a.x, y: e.a.y, r: 45, color: INFO[kindOf(e.a)].color }, 700);
-          log(`${icon(kindOf(e.a))} ${e.a.name} and ${e.b.name} unpaired`); break;
+          log(`${icon(kindOf(e.a))} ${e.a.name} and ${e.b.name} unpaired`, e); break;
         case 'mood':
-          log(`${who(e.a)} switches to acting ${INFO[e.a.act].label}`); break;
+          log(`${who(e.a)} switches to acting ${INFO[e.a.act].label}`, e); break;
         case 'noise':
-          log(`${who(e.a)} is desperate and acting out of character`); break;
+          log(`${who(e.a)} is desperate and acting out of character`, e); break;
         case 'revive':
           if (playing) {
             if (revivePause) holdUntil = performance.now() + REVIVE_PAUSE;
@@ -1307,11 +1339,11 @@ const Sim = (() => {
             }
           }
           fly(e.a);
-          log(`⚡ lightning revived ${who(e.a)}`); break;
+          log(`⚡ lightning revived ${who(e.a)}`, e); break;
         case 'death':
           fx('out', { x: e.a.x, y: e.a.y, r: 40, color: INFO[kindOf(e.a)].color }, DROP_FLASH);
           drop(e.a);
-          log(`${who(e.a)} ran out of tokens`); break;
+          log(`${who(e.a)} ran out of tokens`, e); break;
       }
     }
     sim.events.length = 0;
@@ -1446,16 +1478,19 @@ const Sim = (() => {
     }
   }
 
-  // the five best finishers: living robots by tokens, then the rest by who lasted longest
+  // one standings line: place, icon, name
+  const whoHtml = (place, kind, name) => `<span class="who"><span>${place}</span>${icon(kind)}<span>${name}</span></span>`;
+
+  // the ten best finishers: living robots by tokens, then the rest by who lasted longest
   function finishOrder() {
     const alive = sim.bots.filter(b => b.alive).sort((x, y) => y.tokens - x.tokens || x.id - y.id);
     const gone = sim.bots.filter(b => !b.alive).sort((x, y) => y.died - x.died || x.id - y.id);
     return alive.concat(gone);
   }
 
-  function top5Rows() {
-    return finishOrder().slice(0, 5).map((b, i) => [
-      `${['1st', '2nd', '3rd', '4th', '5th'][i]} · ${icon(kindOf(b))} ${b.name}${b.partner && b.alive ? ' (paired)' : ''}`,
+  function topRows() {
+    return finishOrder().slice(0, 10).map((b, i) => [
+      whoHtml(ordinal(i + 1), kindOf(b), `${b.name}${b.partner && b.alive ? ' (paired)' : ''}`),
       b.alive ? `${Math.round(b.tokens)} tokens` : `out at ${clock(b.died)}`]);
   }
 
@@ -1474,7 +1509,7 @@ const Sim = (() => {
     $('endTitle').innerHTML = winner ? `${icon(winner)} ${winner === 'mine' ? 'Your robot' : INFO[winner].label + ' robots'} outlasted everyone`
       : tied.length > 1 ? `Tie: ${tied.map(t => icon(t) + ' ' + INFO[t].label).join(' and ')} ran out together` : 'No robots survived';
     const t = sim.totals;
-    const top5 = top5Rows();
+    const top = topRows();
     const items = [
       ['Starting robots', sim.bots.length],
       ['Revived by lightning', t.revived],
@@ -1493,9 +1528,9 @@ const Sim = (() => {
     const st = teamStandings();
     const standings = `<b class="head">Team Standings <small>each type’s best ${st.top}, living or dead · lowest average position is 1st</small></b>` +
       st.teams.slice().sort((a, b) => st.pos[a] - st.pos[b]).map(team =>
-        `<span class="ind">${['1st', '2nd', '3rd', '4th'][st.place(team) - 1]} · ${icon(team)} ${INFO[team].label}</span><span>avg pos ${st.pos[team].toFixed(1)}</span>`).join('');
+        `<span class="ind">${whoHtml(ordinal(st.place(team)), team, `${INFO[team].label} <small>(${st.used[team].join(', ')})</small>`)}</span><span>avg pos ${st.pos[team].toFixed(1)}</span>`).join('');
     $('endStats').innerHTML = row(['Length', clock(sim.tick)]) +
-      '<b class="head">Individual Standings <small>the top five on the final ladder</small></b>' + top5.map(r => row(r, 'ind')).join('') +
+      '<b class="head">Individual Standings <small>the top ten on the final ladder</small></b>' + top.map(r => row(r, 'ind')).join('') +
       '<b class="head"></b>' + items.map(r => row(r)).join('') + standings;
     $('end').classList.add('open');
     $('lastBtn').hidden = false;
@@ -2081,9 +2116,12 @@ const Sim = (() => {
     $('mineCard').hidden = !me;
     if (!me) return;
     $('mineMix').textContent = $('mineMix').title = mixText(sim.mix);
-    $('mineNow').innerHTML = me.alive
-      ? `<b>${Math.ceil(me.tokens)}</b> tokens · <b>${placeText(me)}</b> · acting <b style="color:${INFO[me.act].color}">${INFO[me.act].label}</b>`
-      : `Ran out of tokens at ${clock(me.died)}`;
+    // the same number as the roster's # column, out of every robot, living or dead
+    const place = 1 + finishOrder().indexOf(me), total = sim.bots.length;
+    const along = total > 1 ? (total - place) / (total - 1) * 100 : 100;
+    $('mineNow').innerHTML = '<span>' + (me.alive
+      ? `<b>${Math.ceil(me.tokens)}</b> tokens · acting <b style="color:${INFO[me.act].color}">${INFO[me.act].label}</b>`
+      : `Ran out of tokens at ${clock(me.died)}`) + `</span><span class="rank" title="${ordinal(place)} of ${total} robots: last at the left, first at the right"><i style="left:${along.toFixed(1)}%"></i></span><b class="place">${ordinal(place)} place</b>`;
   }
 
   // every robot's place on the ladder, in roster order by tokens (dead ones below the living, latest death first);
@@ -2093,17 +2131,18 @@ const Sim = (() => {
   function teamStandings() {
     const pos = {}, n = {}, teams = TYPES.filter(t => sim.cfg[t] > 0);
     const top = Math.min(TEAM_TOP, ...teams.map(t => sim.cfg[t]));
-    for (const t of TYPES) pos[t] = n[t] = 0;
+    const used = {}; // the places each team's average is made of
+    for (const t of TYPES) { pos[t] = n[t] = 0; used[t] = []; }
     const cmp = (a, b) => (b.alive - a.alive) || (a.alive ? b.tokens - a.tokens : b.died - a.died);
     const line = sim.bots.slice().sort((a, b) => cmp(a, b) || a.id - b.id);
     // robots that are level share the middle of the places they fill, so no type is ahead just by being listed first
     for (let i = 0, j; i < line.length; i = j) {
       for (j = i + 1; j < line.length && !cmp(line[i], line[j]); j++);
       const place = (i + 1 + j) / 2;
-      for (const b of line.slice(i, j)) if (!b.mine && n[b.type] < top) { pos[b.type] += place; n[b.type]++; }
+      for (const b of line.slice(i, j)) if (!b.mine && n[b.type] < top) { pos[b.type] += place; n[b.type]++; used[b.type].push(place); }
     }
     for (const t of TYPES) if (n[t]) pos[t] /= n[t];
-    return { pos, teams, top, place: t => 1 + teams.filter(o => pos[o] < pos[t]).length };
+    return { pos, teams, top, used, place: t => 1 + teams.filter(o => pos[o] < pos[t]).length };
   }
 
   function updateUi() {
@@ -2142,7 +2181,7 @@ const Sim = (() => {
   }
 
   /* ---------- controls ---------- */
-  $('playBtn').onclick = () => setPlaying(!playing);
+  $('playBtn').onclick = $('playBtn2').onclick = () => setPlaying(!playing);
   $('stepBtn').onclick = () => { setPlaying(false); tickOnce(); updateUi(); };
   const SPEEDS = [0.1, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   $('speed').oninput = e => { speed = SPEEDS[+e.target.value]; $('speedVal').textContent = speed + 'x'; };
@@ -2513,7 +2552,7 @@ const Sim = (() => {
     <p>Robots roam the arena collecting tokens. Every robot burns a few tokens all the time just to stay alive, and a robot with none left is out. The aim is to be the last type standing.</p>
     <p>Small nodes pay a single robot. Vaults need two robots at once to open, and pay them both. Once only a few robots are left (10 as standard), the food starts to run out, so every game ends.</p>
     <h2>When the game ends</h2>
-    <p>The game ends as soon as only one type has robots left. If you have added your robot, it counts as a side of its own, so the game goes on until only one type, or only your robot, is left. The side that is left wins, and a summary shows the individual top five, the team standings, how many robots started and died, and how long it ran. If the last robots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching, and the Last Result button brings it back until you start a new run.</p>
+    <p>The game ends as soon as only one type has robots left. If you have added your robot, it counts as a side of its own, so the game goes on until only one type, or only your robot, is left. The side that is left wins, and a summary shows the individual top ten, the team standings, how many robots started and died, and how long it ran. If the last robots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching, and the Last Result button brings it back until you start a new run.</p>
     <h2>The four types</h2>
     <div class="hgrid">${['nice', 'bad', 'cunning', 'loner'].map(t => `
       <div class="hcard" style="--c:${INFO[t].color}">
