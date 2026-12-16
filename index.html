@@ -40,6 +40,27 @@
 
   #arenaWrap { position: relative; flex: 1; min-height: 0; }
   #arena { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  #bench { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 2px 3px; height: 46px; flex: none; overflow: auto; padding: 4px 10px; border-top: 1px solid var(--line); }
+  #bench .cap { font-size: 11px; color: var(--muted); margin-right: 4px; white-space: nowrap; }
+  #bench .bolts i { font-style: normal; }
+  #bench .bolts i.used { filter: grayscale(1); opacity: .35; }
+  #bench.closed { background: repeating-linear-gradient(135deg, rgba(0,0,0,.35) 0 6px, rgba(255,255,255,.035) 6px 12px); }
+  #bench.closed .cap { color: var(--text); font-weight: 600; }
+  #bench .seat { position: relative; display: inline-flex; width: 17px; height: 17px; align-items: center; justify-content: center; }
+  #bench .seat svg.ic { width: 15px; height: 15px; vertical-align: 0; }
+  #bench .seat.gone svg.ic { opacity: .5; } /* out for good */
+  #bench .seat.back { border-radius: 5px; background: rgba(255,210,63,.22); box-shadow: 0 0 0 1px #ffd23f; }
+  #bench .seat.back svg.ic { filter: none; opacity: 1; }
+  #rows .revived { display: inline-block; line-height: 0; padding: 2px; margin: -3px 1px; border-radius: 5px; background: rgba(255,210,63,.22); box-shadow: 0 0 0 1px #ffd23f; } /* same box as on the bench */
+  .flyer { position: fixed; z-index: 4; pointer-events: none; filter: drop-shadow(0 0 7px #ffd23f); }
+  .flyer.drop { filter: none; }
+  /* shooting-star tail: brightest and widest beside the robot, fading away above it */
+  .flyer .tail { position: absolute; left: 50%; bottom: 70%; width: 9px; height: 0; transform: translateX(-50%); clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); }
+  .flyer.drop svg.ic { position: relative; }
+  #bench .seat.falling { visibility: hidden; } /* its robot is still on the way down */
+  .bolt { position: fixed; z-index: 4; pointer-events: none; filter: drop-shadow(0 0 8px #ffd23f); }
+  .flyer svg.ic, .flyer svg.ic.bot { width: 100%; height: 100%; display: block; }
+  .flyer b { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; color: #ffd23f; }
   .tooltip {
     position: absolute; pointer-events: none; background: rgba(12,16,24,.95); border: 1px solid #3a4866;
     border-radius: 8px; padding: 7px 10px; font-size: 12px; z-index: 5; white-space: nowrap; display: none;
@@ -58,27 +79,49 @@
   #cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
   .stat { background: var(--panel-2); border-radius: 7px; padding: 5px; min-width: 0; }
   .stat .lbl { display: flex; align-items: center; gap: 3px; letter-spacing: -.01em; color: var(--muted); font-size: 11px; overflow: hidden; white-space: nowrap; }
+  #cards .stat .lbl { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.2; }
   .stat .num { white-space: nowrap; font-size: 17px; font-weight: 600; line-height: 1.25; }
   .stat .sub { display: flex; flex-direction: column; color: var(--muted); font-size: 11px; line-height: 1.3; white-space: nowrap; overflow: hidden; }
   .stat .sub > span { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-  .stat .sub em { font-style: normal; min-width: 62px; } /* fixed width keeps the medal still */
+  .stat .sub em { font-style: normal; min-width: 78px; } /* fixed width keeps the medal still */
   .medal { flex: none; width: 13px; height: 13px; border-radius: 50%; font: 700 9px/13px system-ui, sans-serif; font-style: normal; text-align: center; color: #1a1d24; }
   .medal.m1 { background: linear-gradient(135deg, #ffe58a, #d9a514); box-shadow: 0 0 5px #e8b92f99; }
   .medal.m2 { background: linear-gradient(135deg, #f2f5fa, #9aa6b8); }
   .medal.m3 { background: linear-gradient(135deg, #f0b98a, #a8622f); }
-  .medal.m4 { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+  .medal.m4 { background: linear-gradient(135deg, #7d8fb8, #4a5878); color: #fff; }
   .medal.none { visibility: hidden; }
   #summary { container-type: inline-size; }
   #extras { display: flex; flex-wrap: wrap; gap: 5px; margin: -3px 0 8px; }
-  #mineCard { flex: 1.7 1 170px; border: 1px solid #e45fd0; }
-  #avgCard { flex: 1 1 105px; }
+  #mineCard { flex: 1 1 100%; border: 1px solid #e45fd0; } /* a row of its own, so the box below keeps its layout */
+  #avgTime { position: absolute; top: 5px; right: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #avgCard { position: relative; flex: 1 1 105px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 8px; }
+  #avgCard .facts { font-size: 11px; line-height: 1.7; color: var(--muted); white-space: nowrap; align-self: center; }
+  #avgCard .facts b { color: var(--text); font-size: 13px; margin-left: 3px; font-variant-numeric: tabular-nums; }
+  #avgCard .facts b.low { color: #ffd23f; }
+  #avgCard .facts b.lower { color: #ff5a66; }
+  #avgCard .team { display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 2px 8px; flex: 1 1 130px; }
+  #avgCard .team .lbl { display: block; align-self: center; white-space: nowrap; line-height: 1.3; }
+  #ladder { display: flex; align-items: flex-end; gap: 2px; flex: 0 1 175px; min-width: 140px; }
+  #ladder .who.out { opacity: .4; }
+  #ladder > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+  #ladder .who { display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 1px; min-height: 15px; }
+  #ladder .step { width: 100%; border-radius: 3px 3px 0 0; background: var(--line); color: var(--text); font-size: 9px; line-height: 11px; text-align: center; }
   #mineCard[hidden] { display: none; }
   #mineCard .lbl { flex-wrap: wrap; column-gap: 5px; white-space: normal; }
-  #mineMix { flex-basis: 100%; }
+  #mineMix { margin-left: auto; }
   #mineNow { font-size: 12px; font-variant-numeric: tabular-nums; }
   @container (max-width: 390px) { #cards { grid-template-columns: repeat(2, 1fr); } }
+  #chartCap { font-size: 11px; color: var(--muted); margin: 0 0 4px; }
+  #chartCap b { color: var(--text); font-weight: 600; }
+  #chartMode { display: flex; margin-bottom: 4px; }
+  #chartMode button { flex: 1; }
   #chartWrap { position: relative; height: clamp(110px, 22vh, 230px); }
   #chart { width: 100%; height: 100%; display: block; }
+  #chartKey { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 4px; margin-top: 4px; font-size: 12px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  #chartKey span { display: flex; align-items: center; white-space: nowrap; }
+  #chartKey b { margin-left: 7px; color: var(--text); } /* a space between the label and its value */
+  #chartKey.five { font-size: 10.5px; }
+  #chartKey.five b { margin-left: 4px; } /* with your robot there is one more to fit */
 
   /* Roster / log */
   #lower { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
@@ -125,7 +168,6 @@
   #rows td:nth-child(5) { font-size: 11px; letter-spacing: -.02em; white-space: nowrap; }
   .tb { position: relative; height: 3px; margin-top: 3px; border-radius: 2px; background: rgba(255,255,255,.14); }
   .tb i { display: block; height: 100%; border-radius: 2px; }
-  .tb u { position: absolute; top: -1px; bottom: -1px; width: 1px; background: #fff; opacity: .65; }
   #rows td:nth-child(2) { white-space: nowrap; }
   td.tok { font-variant-numeric: tabular-nums; text-align: right; }
   #rows td:nth-child(4) { color: var(--muted); opacity: .75; font-size: 11px; white-space: nowrap; padding-right: 4px; }
@@ -156,8 +198,11 @@
   .field input[type=number] { width: 100%; height: 28px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 0 6px; font: inherit; }
   .field input[type=range] { width: 100%; }
   .endgrid { display: grid; grid-template-columns: 1fr auto; gap: 5px 16px; margin-top: 10px; }
-  .endgrid span:nth-child(odd) { color: var(--muted); }
-  .endgrid span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+  .endgrid span:nth-of-type(odd) { color: var(--muted); }
+  .endgrid span:nth-of-type(even) { text-align: right; font-variant-numeric: tabular-nums; }
+  .endgrid .head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .endgrid .head small { display: block; font-weight: 400; color: var(--muted); }
+  .endgrid span.ind { padding-left: 16px; }
   #endTitle { display: flex; align-items: center; gap: 8px; }
   .muted { color: var(--muted); }
   button:disabled { opacity: .4; cursor: default; }
@@ -180,6 +225,7 @@
     .stat .lbl { font-size: 10px; }
     .stat .lbl svg.ic { width: 9px; height: 9px; }
     .stat .lbl svg.ic.bot { width: 12px; height: 12px; }
+    #cards .stat .lbl { font-size: 11px; }
   }
   @media (max-width: 899px) {
     html, body { height: auto; }
@@ -228,13 +274,16 @@
       <button id="replayBtn">Replay Same Start</button>
       <button id="settingsBtn">Settings</button>
       <button id="batchBtn">Batch Test</button>
+      <button id="zapBtn" type="button" title="For testing: revive a random dead robot now">⚡ Lightning</button>
       <button id="helpBtn" class="helpbtn" title="How the game works">Help</button>
+      <button id="lastBtn" type="button" hidden>Last Result</button>
       <div class="stats"><span>Time <b id="tick">0:00</b></span><span>Living bots <b id="alive">0</b></span></div>
     </div>
     <div id="arenaWrap">
       <canvas id="arena" aria-label="Simulation arena"></canvas>
       <div id="tip" class="tooltip"></div>
     </div>
+    <div id="bench"></div>
     <div id="legend"></div>
   </section>
 
@@ -242,17 +291,18 @@
     <section id="summary" class="card">
       <div class="head">
         <h2>Archetypes</h2>
-        <div class="seg" id="chartMode"><button data-mode="avg" class="on">Average</button><button data-mode="total">Total</button></div>
       </div>
       <div id="cards"></div>
       <div id="extras">
         <div id="mineCard" class="stat" title="Your robot: acts on your mix"></div>
         <div id="avgCard" class="stat" title="Average tokens of all living robots (a pair counts as two). Not counting your robot."></div>
       </div>
+      <div class="seg" id="chartMode"><button data-mode="avg" class="on">Average</button><button data-mode="total">Total</button><button data-mode="alive">Alive</button><button data-mode="team">Team</button></div>
+      <div id="chartCap"><b>Living bots</b> · average tokens</div>
       <div id="chartWrap">
         <canvas id="chart" aria-label="Tokens per archetype over time"></canvas>
-        <div id="chartTip" class="tooltip"></div>
       </div>
+      <div id="chartKey"></div>
     </section>
     <section id="lower" class="card">
       <div id="tabs">
@@ -325,7 +375,7 @@
       <p class="muted">Plays many games instantly with your current settings and totals the results.</p>
       <div class="batchopts">
         <label>Runs <select id="batchRuns"><option>20</option><option selected>100</option><option>500</option></select></label>
-        <label>Longest run <select id="batchMins"><option value="3">3 min</option><option value="5" selected>5 min</option><option value="10">10 min</option></select></label>
+        <label>Longest run <select id="batchMins"><option value="1">1 min</option><option value="2">2 min</option><option value="3" selected>3 min</option><option value="5">5 min</option><option value="10">10 min</option></select></label>
       </div>
       <div class="bar"><i id="batchBar"></i></div>
       <div id="batchStatus" class="muted" role="status">Not run yet</div>
@@ -349,17 +399,19 @@ const Sim = (() => {
   const VAULT_R = 24, NODE_R = 8;
   const NAMES = ['Ada','Bit','Cog','Dot','Eli','Fin','Gus','Hex','Ion','Jet','Kit','Lux','Max','Neo','Orb','Pix','Qui','Rex','Sol','Tau','Uno','Vex','Wiz','Xan','Yin','Zed'];
 
+  const FADE_BOTS = 10, FADE_MINUTES = 4; // built in, not a setting
+  // lightning revives a random dead robot: at most REVIVES a game, each robot once, none after the food starts dropping
+  const REVIVES = 4, REVIVE_AFTER = 0.1, REVIVE_EVERY = 15, REVIVE_TOKENS = 50; // first once 10% have died, then every 15 s
   const DEFAULTS = {
-    nice: 9, bad: 9, cunning: 9, loner: 9,
+    nice: 10, bad: 10, cunning: 10, loner: 10,
     startTokens: 100, upkeep: 0.08,
     foodSpread: 20,
-    smallPayout: 15, smallMax: 12, vaultPayout: 60, vaultMax: 4,
-    fadeStart: 5, fadeLength: 4, crowdAvoid: 1,
-    foodLvl: 5, costLvl: 5, fadeMode: 2, splitMode: 2, pairMode: 1,
-    theftChance: 71, penalty: 2.5, witness: 260, noise: 6,
-    niceSpeed: 2.7, badSpeed: 3.5, cunningSpeed: 2.7, lonerSpeed: 2.8, mineSpeed: 3.0,
-    splitAt: 180, maxBots: 80,
-    joinAt: 35, partPct: 150, nicePairSpeed: 70, cunningPairSpeed: 100, badPairSpeed: 100,
+    smallPayout: 17, smallMax: 12, vaultPayout: 63, vaultMax: 4,
+    crowdAvoid: 1,
+    foodLvl: 5, costLvl: 5, pairMode: 1,
+    theftChance: 68, penalty: 2.05, witness: 330, noise: 6,
+    niceSpeed: 2.85, badSpeed: 3.1, cunningSpeed: 2.65, lonerSpeed: 2.9, mineSpeed: 3.0,
+    joinAt: 33, partPct: 130, nicePairSpeed: 80, cunningPairSpeed: 95, badPairSpeed: 85,
     myBot: 0, myNice: 25, myLoner: 25, myCunning: 25, myBad: 25, myStay: 30, myReact: 1
   };
   const MIX = [['nice', 'myNice'], ['loner', 'myLoner'], ['cunning', 'myCunning'], ['bad', 'myBad']];
@@ -385,7 +437,7 @@ const Sim = (() => {
     const rng = mulberry32(runSeed);
     const sim = {
       cfg, initSeed, runSeed, tick: 0, bots: [], nodes: [], pending: [], events: [],
-      totals: { thefts: 0, fails: 0, betrayals: 0, splits: 0, stolen: 0, harvests: 0, births: 0 }
+      totals: { thefts: 0, fails: 0, betrayals: 0, splits: 0, stolen: 0, harvests: 0, deaths: 0, revived: 0 }
     };
 
     // spread 0 = even; higher pushes spots toward the edges (same number of random draws either way)
@@ -468,6 +520,10 @@ const Sim = (() => {
       emit({ t: 'mood', a: b });
     }
 
+    // food starts running out once only FADE_BOTS robots are left (yours not counted), and is gone FADE_MINUTES later
+    const foodSupply = () => sim.fadeFrom === undefined ? 1
+      : Math.max(0, 1 - (sim.tick - sim.fadeFrom) / (FADE_MINUTES * 60 * TPS));
+    sim.foodSupply = foodSupply;
     function spawnNode(kind, rand) {
       const r = kind === 'vault' ? VAULT_R : NODE_R;
       const p = freeSpot(rand, r, true);
@@ -479,8 +535,9 @@ const Sim = (() => {
     function consume(node) {
       if (node.gone) return;
       node.gone = true;
-      const [min, span] = node.kind === 'vault' ? [150, 250] : [60, 150];
-      sim.pending.push({ kind: node.kind, at: sim.tick + min + Math.floor(rng() * span) });
+      // dots and vaults come back fast at first (about 1 s) and slower as the game goes on: about 10 s from the 2 minute mark
+      const wait = TPS * (1 + 9 * Math.min(1, sim.tick / (120 * TPS)));
+      sim.pending.push({ kind: node.kind, at: sim.tick + Math.floor(wait * (0.8 + rng() * 0.4)) });
     }
 
     const ENCOUNTERS = ['theft', 'fail', 'betray', 'coop'];
@@ -507,24 +564,52 @@ const Sim = (() => {
       if (!bot.alive) return;
       const p = bot.partner;
       if (p) bot.partner = p.partner = null;
+      if (bot.firstDied === undefined) bot.firstDied = sim.tick; // its place on the bench
       bot.alive = false; bot.tokens = 0; bot.low = 0; bot.died = sim.tick; bot.waiting = false;
+      sim.totals.deaths++;
       emit({ t: 'death', a: bot });
       if (p) kill(p); // a pair shares its tokens, so it runs out together
+    }
+
+    /* ---------- lightning ---------- */
+    let strikeAt; // set once enough have died
+    let strikes = 0; // lightning's own strikes; the test button's don't count toward the limit
+    function strike(forced) {
+      if (strikeAt === undefined && sim.totals.deaths >= Math.ceil(sim.bots.length * REVIVE_AFTER)) strikeAt = sim.tick;
+      if (!forced && (sim.fadeFrom !== undefined || strikes >= REVIVES || strikeAt === undefined || sim.tick < strikeAt)) return false;
+      // a type that has been wiped out stays out
+      const alive = new Set(sim.bots.filter(b => b.alive).map(b => b.type));
+      const dead = sim.bots.filter(b => !b.alive && !b.revived && (b.mine || alive.has(b.type)));
+      if (!dead.length) { if (!forced) strikeAt = sim.tick + TPS; return false; }
+      if (!forced) { strikes++; strikeAt = sim.tick + REVIVE_EVERY * TPS; }
+      const b = dead[Math.floor(rng() * dead.length)];
+      let sum = 0, n = 0;
+      for (const o of sim.bots) if (o.alive && !o.mine) { sum += o.tokens; n++; }
+      b.alive = true; b.revived = true; b.died = 0;
+      b.tokens = b.low = Math.min(REVIVE_TOKENS, n ? sum / n : REVIVE_TOKENS);
+      b.r = radiusFor(b.tokens);
+      // it always comes back in at the bottom right corner, with a moment's protection
+      b.x = W - b.r - 30; b.y = H - b.r - 130; b.vx = -4; b.vy = -4;
+      b.immune = 90; b.stun = 0; b.cooldown = 90; b.bondUntil = sim.tick + 150;
+      b.waiting = false; b.noisy = false; b.vault = null; b.waitTime = 0; b.restUntil = 0; b.noiseUntil = 0;
+      sim.totals.revived++;
+      emit({ t: 'revive', a: b });
+      return true;
     }
 
     /* ---------- pairs ---------- */
     // Two struggling robots of one type can team up. Loners and your robot never do.
     const PAIR_TYPES = ['nice', 'bad', 'cunning'];
-    // a pair must unpair above the pairing level and before either half could split
-    // a pair unpairs once each half holds the average living robot (a pair counts as two), within a floor and a cap
-    const partFloor = 2 * cfg.joinAt + 20, partCap = cfg.splitAt > 0 ? cfg.splitAt - 20 : Infinity;
-    let partAt = Math.min(Math.max(cfg.startTokens * cfg.partPct / 100, partFloor), partCap);
+    // a pair must unpair above the pairing level
+    // a pair unpairs once each half holds the average living robot (a pair counts as two), but no lower than a floor
+    const partFloor = 2 * cfg.joinAt + 20;
+    let partAt = Math.max(cfg.startTokens * cfg.partPct / 100, partFloor);
     function updatePartAt() {
       let sum = 0, n = 0;
       for (const b of sim.bots) if (b.alive && !b.mine) { sum += b.tokens; n++; }
       const avg = n ? sum / n : cfg.startTokens;
       sim.avgTokens = n ? avg : null;
-      partAt = sim.partAt = Math.min(Math.max(avg * cfg.partPct / 100, partFloor), partCap);
+      partAt = sim.partAt = Math.max(avg * cfg.partPct / 100, partFloor);
     }
     const follower = b => !!b.partner && !b.lead;
     const canPair = b => cfg.joinAt > 0 && b.alive && !b.partner && !b.mine && PAIR_TYPES.includes(b.type)
@@ -566,46 +651,6 @@ const Sim = (() => {
           if (d2 < best && Math.sqrt(d2) <= a.r + o.r + 6 && agreeable(a, o)) { best = d2; mate = o; }
         });
         if (mate) join(a.id < mate.id ? a : mate, a.id < mate.id ? mate : a);
-      }
-    }
-
-    /* A rich robot becomes two of its own type, each holding half. The newcomer
-       inherits the parent's memories and reputation. */
-    function split(b) {
-      const half = b.tokens / 2, angle = rng() * Math.PI * 2;
-      const dx = Math.cos(angle), dy = Math.sin(angle), r = radiusFor(half);
-      b.tokens = half; b.low = Math.min(b.low, half); b.r = r;
-      b.vx -= dx * 6; b.vy -= dy * 6;
-      // lineage: each split adds a letter, so Ion-09 becomes Ion-09a and Ion-09b
-      const id = sim.bots.length, from = b.name;
-      b.name = from + 'a';
-      const child = {
-        id, type: b.type, act: b.type, name: from + 'b', born: sim.tick,
-        x: Math.max(r, Math.min(W - r, b.x + dx * r)), y: Math.max(r, Math.min(H - r, b.y + dy * r)),
-        vx: dx * 6, vy: dy * 6, r,
-        tokens: half, cfgStart: b.cfgStart, alive: true, coop: 0, harm: 0,
-        blacklist: new Set(), cooldown: 60, immune: 60, stun: 0,
-        wander: { x: rng() * W, y: rng() * H, until: 0 },
-        waiting: false, waitTime: 0, restUntil: 0, noiseUntil: 0, noisy: false,
-        vault: null, died: 0, peak: half, low: half,
-        partner: null, lead: false, bondUntil: sim.tick + 300
-      };
-      sim.bots.push(child);
-      child.blacklist = new Set(b.blacklist);
-      for (const o of sim.bots) if (o.blacklist.has(b.id)) o.blacklist.add(child.id);
-      sim.totals.births++;
-      emit({ t: 'split', a: b, b: child, from });
-    }
-
-    function resolveSplits() {
-      if (cfg.splitAt <= 0) return;
-      let living = 0;
-      const ready = [];
-      for (const b of sim.bots) if (b.alive) { living++; if (b.tokens >= cfg.splitAt && !b.mine && !b.partner) ready.push(b); } // yours stays a single robot
-      ready.sort((p, q) => q.tokens - p.tokens || p.id - q.id); // richest first when room is short
-      for (const b of ready) {
-        if (living >= cfg.maxBots) break;
-        split(b); living++;
       }
     }
 
@@ -871,7 +916,7 @@ const Sim = (() => {
       sim.tick++;
       rebuildGrid();
       for (const b of sim.bots) {
-        if (!b.alive) continue;
+        if (!b.alive || b.held) continue; // held: revived, but its icon is still on the way
         if (b.mine && (b.moodDue || sim.tick >= b.moodUntil)) changeMood(b);
         if (b.cooldown > 0) b.cooldown--;
         if (b.immune > 0) b.immune--;
@@ -887,7 +932,7 @@ const Sim = (() => {
         }
       }
       for (const b of sim.bots) {
-        if (!b.alive || follower(b)) continue;
+        if (!b.alive || b.held || follower(b)) continue;
         b.x += b.vx; b.y += b.vy;
         // soft separation
         near(b, b.r + 32, (o, d2) => {
@@ -935,25 +980,35 @@ const Sim = (() => {
       }
       // upkeep, radius, death
       for (const b of sim.bots) {
-        if (!b.alive) continue;
+        if (!b.alive || b.held) continue;
         b.tokens -= b.partner ? cfg.upkeep / 2 : cfg.upkeep; // huddling is cheaper
         if (b.tokens <= 1e-9) kill(b); else { b.low = Math.min(b.low, b.tokens); b.r = radiusFor(b.tokens); }
       }
       resolvePairs();
-      resolveSplits();
+      strike();
+      if (sim.fadeFrom === undefined && sim.bots.filter(b => b.alive && !b.mine).length <= FADE_BOTS) sim.fadeFrom = sim.tick;
       // respawns
       sim.nodes = sim.nodes.filter(n => !n.gone);
       for (let i = sim.pending.length - 1; i >= 0; i--) {
         if (sim.pending[i].at <= sim.tick) {
-          // late in a long game, food comes back less and less often until it stops (minutes at 1x)
-          const f = cfg.fadeStart > 0 ? 1 - (sim.tick - cfg.fadeStart * 60 * TPS) / (Math.max(0.1, cfg.fadeLength) * 60 * TPS) : 1;
-          if (f >= 1 || rng() < f) spawnNode(sim.pending[i].kind, rng);
+          // late in a game the board holds less and less food until none comes back (minutes at 1x)
+          const kind = sim.pending[i].kind;
+          const f = foodSupply();
+          const room = Math.ceil(Math.min(1, f) * (kind === 'vault' ? cfg.vaultMax : cfg.smallMax));
+          let out = 0;
+          for (const n of sim.nodes) if (n.kind === kind) out++;
+          if (out < room) spawnNode(kind, rng);
+          else if (f > 0) { sim.pending[i].at = sim.tick + TPS; continue; } // no room yet: try again in a second
           sim.pending.splice(i, 1);
         }
       }
     }
 
     sim.step = step;
+    // how many strikes are still to come; none once the food starts dropping
+    sim.maxStrikes = REVIVES;
+    sim.strikesLeft = () => sim.fadeFrom === undefined ? REVIVES - strikes : 0;
+    sim.strikeNow = () => { rebuildGrid(); return strike(true); };
     // read-only helpers for the roster and tooltip
     sim.partAt = partAt;
     sim.canPair = canPair;
@@ -979,7 +1034,7 @@ const Sim = (() => {
   'use strict';
   const { W, H, TPS, TYPES, DEFAULTS } = Sim;
   const INFO = {
-    nice: { label: 'Nice', color: '#4c86f0', shape: 'circle', note: 'splits vaults' },
+    nice: { label: 'Nice', color: '#4c86f0', shape: 'circle', note: 'shares vaults' },
     bad: { label: 'Bad', color: '#d9434e', shape: 'triangle', note: 'raids others' },
     cunning: { label: 'Cunning', color: '#c99400', shape: 'diamond', note: 'betrays partners, half yield from small nodes' },
     loner: { label: 'Loner', color: '#10ac84', shape: 'square', note: 'farms alone' },
@@ -1027,6 +1082,9 @@ const Sim = (() => {
   const ICON_STORE = 'tokenArena.icons';
   let iconStyle = 'robots';
   try { if (localStorage.getItem(ICON_STORE) === 'shapes') iconStyle = 'shapes'; } catch (e) { /* storage blocked */ }
+  const PAUSE_STORE = 'tokenArena.revivePause';
+  let revivePause = true; // hold the game while lightning brings a robot back
+  try { if (localStorage.getItem(PAUSE_STORE) === 'no') revivePause = false; } catch (e) { /* storage blocked */ }
   const icon = (type, robots) => {
     const c = INFO[type].color;
     if (iconStyle === 'robots' || robots) {
@@ -1048,21 +1106,21 @@ const Sim = (() => {
   let sim, initSeed;
   let playing = true, speed = 1, accumulator = 0, lastFrame = 0, lastUi = 0;
   let effects = [], logLines = [], logDirty = true;
-  let history = [], sampleEvery = 30, chartMode = 'avg', chartHover = null;
+  let history = [], sampleEvery = 30, chartMode = 'avg';
   let selected = null, hovered = null, endShown = false;
   let sort = { key: 'tokens', dir: 1 }, rows = new Map(), rosterHeld = false;
 
-  const teamNote = c => (c.splitAt > 0 ? `Split at ${c.splitAt} tokens` : 'Splitting is off') +
-    (c.joinAt > 0 ? ` · pair up below ${c.joinAt}` : ' · pairing is off');
+  const teamNote = c => c.joinAt > 0 ? `Pair up below ${c.joinAt}` : 'Pairing is off';
 
   /* ---------- run control ---------- */
   function start(newSeed) {
     if (newSeed || initSeed === undefined) initSeed = randomSeed();
     sim = Sim.create(cfg, initSeed, randomSeed());
-    accumulator = 0; effects = []; logLines = []; logDirty = true; history = []; sampleEvery = 30;
-    selected = hovered = null; endShown = false; chartHover = null;
+    accumulator = 0; holdUntil = 0; clearFlights(); effects = []; logLines = []; logDirty = true; history = []; sampleEvery = 30;
+    selected = hovered = null; endShown = false;
     $('end').classList.remove('open');
-    $('splitNote').textContent = teamNote(cfg);
+    $('lastBtn').hidden = true;
+    $('teamNote').textContent = teamNote(cfg);
     buildRoster(); sample(); updateUi(); setPlaying(true);
   }
 
@@ -1071,6 +1129,7 @@ const Sim = (() => {
     $('playBtn').textContent = p ? 'Pause' : 'Play';
   }
 
+  let holdUntil = 0; // real time until which the game waits for a revival to play out
   function tickOnce() {
     sim.step();
     consumeEvents();
@@ -1085,7 +1144,8 @@ const Sim = (() => {
       const stepMs = 1000 / TPS;
       accumulator += dt * speed;
       let n = 0;
-      while (accumulator >= stepMs && n < 40 && playing) { tickOnce(); accumulator -= stepMs; n++; }
+      if (now < holdUntil) accumulator = 0; // a moment's pause to watch a revival
+      while (accumulator >= stepMs && n < 40 && playing && now >= holdUntil) { tickOnce(); accumulator -= stepMs; n++; }
       if (n === 40) accumulator = 0; // drop backlog rather than spiral
     }
     render(now);
@@ -1117,7 +1177,7 @@ const Sim = (() => {
         case 'harvest': pop(e.a, e.amt); break;
         case 'coop':
           fx('tether', { a: e.a, b: e.b, x: e.x, y: e.y }, 900); pop(e.a, e.amt); pop(e.b, e.amt);
-          log(`${who(e.a)} and ${who(e.b)} split a vault (+${Math.round(e.amt)} each)`); break;
+          log(`${who(e.a)} and ${who(e.b)} shared a vault (+${Math.round(e.amt)} each)`); break;
         case 'betray':
           fx('bolt', { a: e.a, b: e.b, x: e.x, y: e.y, seed: Math.random() * 100 }, 1000); pop(e.a, e.amt);
           fx('ring', { x: e.x, y: e.y, r: sim.cfg.witness, color: '#ffd23f' }, 900);
@@ -1134,19 +1194,135 @@ const Sim = (() => {
         case 'unpair':
           fx('ring', { x: e.a.x, y: e.a.y, r: 45, color: INFO[kindOf(e.a)].color }, 700);
           log(`${icon(kindOf(e.a))} ${e.a.name} and ${e.b.name} unpaired`); break;
-        case 'split':
-          fx('ring', { x: e.a.x, y: e.a.y, r: 55, color: '#ffffff' }, 700);
-          log(`${icon(kindOf(e.a))} ${e.from} split into ${e.a.name} and ${e.b.name}`); break;
         case 'mood':
           log(`${who(e.a)} switches to acting ${INFO[e.a.act].label}`); break;
         case 'noise':
           log(`${who(e.a)} is desperate and acting out of character`); break;
+        case 'revive':
+          if (playing) {
+            if (revivePause) holdUntil = performance.now() + REVIVE_PAUSE;
+            else {
+              // the game runs on, so the robot is held out of it until its icon lands, however fast the game is going
+              const bot = e.a, game = sim;
+              Object.assign(bot, { held: true, stun: 1, immune: Math.max(1, bot.immune), bondUntil: Infinity, vx: 0, vy: 0 });
+              setTimeout(() => { bot.held = false; bot.bondUntil = game.tick + 150; },
+                REVIVE_BOLT + REVIVE_LIFT + REVIVE_HANG + REVIVE_SLIDE + REVIVE_RISE);
+            }
+          }
+          fly(e.a);
+          log(`⚡ lightning revived ${who(e.a)}`); break;
         case 'death':
-          fx('ring', { x: e.a.x, y: e.a.y, r: 40, color: INFO[kindOf(e.a)].color }, 800);
+          fx('out', { x: e.a.x, y: e.a.y, r: 40, color: INFO[kindOf(e.a)].color }, DROP_FLASH);
+          drop(e.a);
           log(`${who(e.a)} ran out of tokens`); break;
       }
     }
     sim.events.length = 0;
+  }
+
+  // strike on the bench, slide up, slide across to the right, slide up into the board
+  const REVIVE_PAUSE = 5000, REVIVE_BOLT = 700, REVIVE_LIFT = 500, REVIVE_HANG = 200, REVIVE_SLIDE = 1350, REVIVE_RISE = 900;
+  const flying = new Map(); // robot id -> time its icon lands; it is not drawn on the board before that
+  function clearFlights() {
+    flying.clear(); falling.clear();
+    document.querySelectorAll('.flyer, .bolt').forEach(el => el.remove());
+  }
+  // A robot that runs out falls straight down, stops just above its line on the bench, slides across and drops into its seat.
+  const DROP_FLASH = 1500, DROP_FALL = 3600, DROP_HANG = 450, DROP_SLIDE = 1350, DROP_SEAT = 1500;
+  const falling = new Map(); // robot id -> its falling icon; its seat stays empty until that lands
+  function seatOf(bot) {
+    updateBench(); // a robot that has only just died may not have its seat drawn yet
+    const bench = $('bench'), seat = bench.querySelector(`[data-id="${bot.id}"]`) || bench;
+    // a crowded bench scrolls, so bring the seat into view first
+    const over = seat.getBoundingClientRect(), box = bench.getBoundingClientRect();
+    if (over.bottom > box.bottom || over.top < box.top) bench.scrollTop += over.top - box.top - 4;
+    return seat;
+  }
+  function land(id) {
+    const el = falling.get(id);
+    if (!el) return;
+    el.remove(); falling.delete(id); updateBench();
+  }
+  function drop(bot) {
+    land(bot.id);
+    const el = document.createElement('div');
+    el.className = 'flyer drop';
+    el.innerHTML = `<i class="tail" style="background: linear-gradient(to top, #fff, ${INFO[kindOf(bot)].color} 35%, transparent)"></i>${icon(kindOf(bot))}`;
+    falling.set(bot.id, el);
+    const to = seatOf(bot).getBoundingClientRect(), board = arena.getBoundingClientRect();
+    const x0 = board.left + view.ox + bot.x * view.scale, y0 = board.top + view.oy + bot.y * view.scale;
+    const x1 = to.left + to.width / 2, y1 = to.top + to.height / 2, hover = y1 - 24;
+    const move = DROP_FALL + DROP_HANG + DROP_SLIDE + DROP_SEAT;
+    const at = (x, y, d, ms, easing = 'linear') => ({ left: x - d / 2 + 'px', top: y - d / 2 + 'px', width: d + 'px', height: d + 'px', offset: ms / move, easing });
+    document.body.append(el);
+    // the tail stretches as the robot picks up speed, then burns out while it hangs above the bench
+    const fall = DROP_FALL + DROP_HANG;
+    el.firstChild.animate([
+      { height: '0px', opacity: 1, offset: 0, easing: 'ease-in' },
+      { height: '90px', opacity: 1, offset: DROP_FALL / fall },
+      { height: '0px', opacity: 0, offset: 1 }
+    ], { delay: DROP_FLASH, duration: fall, fill: 'both' });
+    el.animate([
+      at(x0, y0, Math.max(18, bot.r * view.scale * 2.6), 0, 'ease-in'),
+      at(x0, hover, 17, DROP_FALL),
+      at(x0, hover, 17, DROP_FALL + DROP_HANG, 'ease-in-out'),
+      at(x1, hover, 17, DROP_FALL + DROP_HANG + DROP_SLIDE, 'ease-in'),
+      at(x1, y1, 15, move)
+    ], { delay: DROP_FLASH, duration: move, fill: 'both' }); // it waits where it stopped while the circle flashes
+    setTimeout(() => { if (falling.get(bot.id) === el) land(bot.id); }, DROP_FLASH + move);
+  }
+
+  // lightning hits the robot's bench seat, then its little icon leaves the seat, glows, and grows to full size as it moves onto the board
+  function fly(bot) {
+    land(bot.id); // struck before its fall had finished
+    const seat = seatOf(bot);
+    const from = seat.getBoundingClientRect(), board = arena.getBoundingClientRect();
+    const size = Math.max(22, bot.r * view.scale * 2.6);
+    const at = (x, y, d, offset) => ({ left: x - d / 2 + 'px', top: y - d / 2 + 'px', width: d + 'px', height: d + 'px', offset });
+    const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
+    const el = document.createElement('div');
+    el.className = 'flyer';
+    el.innerHTML = `${icon(kindOf(bot))}<b>⚡ ${bot.name}</b>`;
+    // a short bolt, its tip on the robot
+    const bolt = document.createElement('div');
+    bolt.className = 'bolt';
+    bolt.style.left = x0 - 30 + 'px'; bolt.style.top = y0 - 160 + 'px';
+    bolt.innerHTML = '<svg width="60" height="160" viewBox="0 0 60 160" aria-hidden="true"><path d="M34 0 L18 52 L36 58 L16 108 L36 112 L30 160" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linejoin="round"/></svg>';
+    document.body.append(bolt, el);
+    bolt.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: .25 }, { opacity: 1 }, { opacity: .3 }, { opacity: 1 }, { opacity: 0 }],
+      { duration: REVIVE_BOLT, fill: 'forwards' });
+    setTimeout(() => bolt.remove(), REVIVE_BOLT);
+    const move = REVIVE_LIFT + REVIVE_HANG + REVIVE_SLIDE + REVIVE_RISE, total = REVIVE_BOLT + move, game = sim, tokens = Math.round(bot.tokens);
+    flying.set(bot.id, performance.now() + total);
+    const x1 = board.left + view.ox + bot.x * view.scale, y1 = board.top + view.oy + bot.y * view.scale, hover = y0 - 24;
+    const leg = (x, y, d, ms, easing = 'ease-in-out') => ({ ...at(x, y, d, ms / move), easing });
+    el.animate([
+      leg(x0, y0, 15, 0),
+      leg(x0, hover, 20, REVIVE_LIFT, 'linear'),
+      leg(x0, hover, 20, REVIVE_LIFT + REVIVE_HANG),
+      leg(x1, hover, 20, REVIVE_LIFT + REVIVE_HANG + REVIVE_SLIDE),
+      leg(x1, y1, size, move)
+    ], { delay: REVIVE_BOLT, duration: move, fill: 'both' });
+    setTimeout(() => {
+      el.remove();
+      if (sim === game) fx('strike', { bot, tokens }, REVIVE_PAUSE - total);
+    }, total);
+  }
+  // robots that have died keep a seat in a row under the arena: boxed while revived, dimmed once out for good
+  function updateBench() {
+    const seated = sim.bots.filter(b => !b.alive || b.revived).sort((a, b) => a.firstDied - b.firstDied || a.id - b.id);
+    const left = sim.strikesLeft(), closed = !left;
+    const bolts = Array.from({ length: sim.maxStrikes }, (_, i) => `<i class="${i < left ? '' : 'used'}">⚡</i>`).join('');
+    const cap = `<span class="cap" title="${closed ? 'No more lightning this game' : `Lightning strikes left: ${left}`}">${closed ? '🔒 Bench closed' : 'Bench'} <span class="bolts">${bolts}</span></span>`;
+    const html = cap + seated.map(b => {
+      // a seat is for keeps. Only a first fall leaves it empty; on a second one it stays boxed until the robot lands, then dims
+      const state = !b.revived ? (falling.has(b.id) ? ' falling' : '') : b.alive || falling.has(b.id) ? ' back' : ' gone';
+      const note = !b.revived ? '' : b.alive ? ' · revived and playing' : ' · already revived once, out for good';
+      return `<span data-id="${b.id}" class="seat${state}" title="${b.name}${note}">${icon(kindOf(b))}</span>`;
+    }).join('');
+    const el = $('bench');
+    el.classList.toggle('closed', closed);
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
 
   const KINDS = TYPES.concat('mine');
@@ -1166,7 +1342,7 @@ const Sim = (() => {
 
   function sample() {
     const s = typeStats();
-    history.push({ tick: sim.tick, s });
+    history.push({ tick: sim.tick, s, pos: teamStandings().pos });
     if (history.length > 360) {
       sampleEvery *= 2;
       history = history.filter(h => h.tick % sampleEvery === 0);
@@ -1177,8 +1353,9 @@ const Sim = (() => {
   function top5Rows() {
     const alive = sim.bots.filter(b => b.alive).sort((x, y) => y.tokens - x.tokens || x.id - y.id);
     const gone = sim.bots.filter(b => !b.alive).sort((x, y) => y.died - x.died || x.id - y.id);
-    return alive.concat(gone).slice(0, 5).map((b, i) => [`Top 5 · ${i + 1}`,
-      `${icon(kindOf(b))} ${b.name}${b.mine ? ' (you)' : b.partner && b.alive ? ' (paired)' : ''} · ` + (b.alive ? `${Math.round(b.tokens)} tokens` : `out at ${clock(b.died)}`)]);
+    return alive.concat(gone).slice(0, 5).map((b, i) => [
+      `${['1st', '2nd', '3rd', '4th', '5th'][i]} · ${icon(kindOf(b))} ${b.name}${b.partner && b.alive ? ' (paired)' : ''}`,
+      b.alive ? `${Math.round(b.tokens)} tokens` : `out at ${clock(b.died)}`]);
   }
 
   function checkEnd() {
@@ -1197,29 +1374,30 @@ const Sim = (() => {
     const winner = living.length ? kindOf(living.find(b => !b.mine) || living[0]) : tied.length === 1 ? tied[0] : null;
     $('endTitle').innerHTML = winner ? `${icon(winner)} ${winner === 'mine' ? 'Your robot' : INFO[winner].label + ' robots'} outlasted everyone`
       : tied.length > 1 ? `Tie: ${tied.map(t => icon(t) + ' ' + INFO[t].label).join(' and ')} ran out together` : 'No robots survived';
-    const age = b => (b.alive ? sim.tick : b.died) - b.born;
-    const longest = sim.bots.reduce((a, b) => age(b) > age(a) ? b : a);
-    const richest = sim.bots.reduce((a, b) => b.peak > a.peak ? b : a);
     const t = sim.totals;
     const top5 = top5Rows();
     const items = [
-      ['Length', clock(sim.tick)],
-      ...top5,
-      ['Starting robots', sim.bots.length - sim.totals.births],
-      ['Splits', sim.totals.births],
-      ['Deaths', sim.bots.length - living.length],
+      ['Starting robots', sim.bots.length],
+      ['Deaths', t.deaths],
+      ['Revived by lightning', t.revived],
       ['Survivors', living.length],
-      ['Longest lived', `${icon(kindOf(longest))} ${longest.name}`],
-      ['Highest token peak', `${icon(kindOf(richest))} ${richest.name} (${Math.round(richest.peak)})`],
-      ['Vaults split', t.splits], ['Betrayals', t.betrayals],
+      ['Vaults shared', t.splits], ['Betrayals', t.betrayals],
       ['Successful raids', t.thefts], ['Failed raids', t.fails],
       ['Tokens taken by force or trick', Math.round(t.stolen)], ['Small nodes harvested', t.harvests]
     ];
-    if (sim.mine) items.splice(1 + top5.length, 0, ['Your robot', sim.mine.alive
-      ? `${Math.round(sim.mine.tokens)} tokens, ${placeText(sim.mine)}`
+    if (sim.mine) items.unshift(['Your robot', sim.mine.alive
+      ? `${Math.round(sim.mine.tokens)} tokens, ${placeText(sim.mine).split(' ')[0]}`
       : `ran out at ${clock(sim.mine.died)}`]);
-    $('endStats').innerHTML = items.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+    const row = ([k, v], cls) => `<span${cls ? ` class="${cls}"` : ''}>${k}</span><span>${v}</span>`;
+    const st = teamStandings();
+    const standings = `<b class="head">Team Standings <small>each type’s best ${st.top}, living or dead · lowest average position is 1st</small></b>` +
+      st.teams.slice().sort((a, b) => st.pos[a] - st.pos[b]).map(team =>
+        `<span class="ind">${['1st', '2nd', '3rd', '4th'][st.place(team) - 1]} · ${icon(team)} ${INFO[team].label}</span><span>avg pos ${st.pos[team].toFixed(1)}</span>`).join('');
+    $('endStats').innerHTML = row(['Length', clock(sim.tick)]) +
+      '<b class="head">Individual Standings <small>the top five on the final ladder</small></b>' + top5.map(r => row(r, 'ind')).join('') +
+      '<b class="head"></b>' + items.map(r => row(r)).join('') + standings;
     $('end').classList.add('open');
+    $('lastBtn').hidden = false;
   }
 
   /* ---------- canvas renderer ---------- */
@@ -1283,11 +1461,13 @@ const Sim = (() => {
 
     const pulse = (Math.sin(now / 260) + 1) / 2;
 
+    const warn = foodWarn(); // food dots and vaults change color once the supply starts falling
+    const C = FOOD_COLORS[warn];
     for (const n of sim.nodes) {
       if (n.kind === 'small') {
-        ctx.fillStyle = 'rgba(214,226,255,.14)';
+        ctx.fillStyle = C ? C.glow : 'rgba(214,226,255,.14)';
         ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 1.9, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#d6e2ff';
+        ctx.fillStyle = C ? C.main : '#d6e2ff';
         ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.8, 0, Math.PI * 2); ctx.fill();
       } else {
         ctx.beginPath();
@@ -1296,11 +1476,11 @@ const Sim = (() => {
           ctx.lineTo(n.x + Math.cos(a) * n.r, n.y + Math.sin(a) * n.r);
         }
         ctx.closePath();
-        ctx.fillStyle = '#3a2457'; ctx.fill();
-        ctx.strokeStyle = '#b98cff'; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = '#e4d3ff';
+        ctx.fillStyle = C ? C.fill : '#3a2457'; ctx.fill();
+        ctx.strokeStyle = C ? C.main : '#b98cff'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = C ? C.lock : '#e4d3ff';
         ctx.fillRect(n.x - 7, n.y - 2, 14, 11);
-        ctx.strokeStyle = '#e4d3ff'; ctx.lineWidth = 2.5;
+        ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(n.x, n.y - 2, 4.5, Math.PI, 0); ctx.stroke();
       }
     }
@@ -1349,7 +1529,7 @@ const Sim = (() => {
     ctx.lineCap = 'butt';
 
     for (const b of sim.bots) {
-      if (!b.alive) continue;
+      if (!b.alive || now < (flying.get(b.id) || 0)) continue; // a revived robot appears when its icon lands
       // Both honest and cunning bots show the same "cooperate" signal
       if (b.waiting) {
         ctx.strokeStyle = `rgba(94,230,150,${0.65 - pulse * 0.45})`; ctx.lineWidth = 2.5;
@@ -1391,7 +1571,8 @@ const Sim = (() => {
 
   function drawEffects(now, px) {
     effects = effects.filter(f => now - f.born < f.dur);
-    for (const f of effects) {
+    // the revival label goes on last, so nothing covers it
+    for (const f of effects.slice().sort((a, b) => (a.type === 'strike') - (b.type === 'strike'))) {
       const k = Math.max(0, (now - f.born) / f.dur), a = 1 - k;
       ctx.globalAlpha = Math.min(1, a * 1.6);
       if (f.type === 'tether') {
@@ -1425,6 +1606,22 @@ const Sim = (() => {
         ctx.beginPath();
         [[4,-22],[-12,3],[-1,3],[-5,22],[12,-5],[1,-5]].forEach(([ox, oy]) => ctx.lineTo(x + ox, y + oy));
         ctx.closePath(); ctx.fill();
+      } else if (f.type === 'strike') {
+        const b = f.bot, flash = Math.floor(k * 10) % 2 === 0;
+        ctx.strokeStyle = '#ffd23f'; ctx.lineJoin = 'round';
+        ctx.globalAlpha = 1 - k * 0.6; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 12 + (k * 4 % 1) * 30, 0, Math.PI * 2); ctx.stroke();
+        const size = Math.max(20, 11 * px), x = Math.max(120, Math.min(W - 120, b.x)), y = b.y + b.r + size * 1.3;
+        ctx.fillStyle = '#ffd23f'; ctx.font = `bold ${size}px system-ui`; ctx.textAlign = 'center';
+        ctx.lineWidth = 3.5 * px; ctx.strokeStyle = 'rgba(8,11,18,.85)';
+        for (const [text, ty] of [[`⚡ ${b.name} is back`, y], [`${f.tokens} tokens`, y + size * 1.15]]) {
+          ctx.strokeText(text, x, ty); ctx.fillText(text, x, ty);
+        }
+      } else if (f.type === 'out') {
+        if (Math.floor(k * 10) % 2 === 0) { // five flashes where a robot ran out
+          ctx.strokeStyle = f.color; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.stroke();
+        }
       } else if (f.type === 'ring') {
         ctx.globalAlpha = a * 0.7;
         ctx.strokeStyle = f.color; ctx.lineWidth = 2.5;
@@ -1449,7 +1646,6 @@ const Sim = (() => {
     const cfg = sim.cfg, lines = [], goal = goalOf(b), toGo = Math.max(0, Math.ceil(goal - b.tokens));
     if (b.partner) lines.push(`Unpairs at ${Math.round(goal)} · ${toGo} to go`);
     else {
-      if (goal) lines.push(`Splits at ${goal} · ${toGo} to go`);
       if (cfg.joinAt > 0 && ['nice', 'bad', 'cunning'].includes(b.type)) {
         const gap = sim.pairGap(b);
         if (b.tokens >= cfg.joinAt) lines.push(`Pairs below ${cfg.joinAt} · ${Math.floor(b.tokens - cfg.joinAt) + 1} to drop`);
@@ -1562,25 +1758,23 @@ const Sim = (() => {
     type: (a, b) => KINDS.indexOf(kindOf(a)) - KINDS.indexOf(kindOf(b)) || b.tokens - a.tokens
   };
 
-  // how far a robot is along the way to splitting (or, for a pair, to unpairing)
+  // the token level a pair has to reach to unpair
   function goalOf(b) {
     if (!b.alive || b.mine) return 0;
-    return b.partner ? sim.partAt : sim.cfg.splitAt > 0 ? sim.cfg.splitAt : 0;
+    return b.partner ? sim.partAt : 0;
   }
   function statusOf(b) {
     if (!b.alive) return 'Dead';
     const goal = goalOf(b);
     if (b.partner) return b.tokens >= goal * 0.85 ? 'To unpair' : 'Pair';
-    if (goal && b.tokens >= goal * 0.8) return 'To split';
     if (sim.canPair(b)) return 'To pair';
     return 'Alive';
   }
   function barHtml(b) {
     const goal = goalOf(b);
     if (!goal) return '';
-    const cfg = sim.cfg, pct = Math.max(0, Math.min(100, Math.round(b.tokens / goal * 100)));
-    const notch = !b.partner && cfg.joinAt > 0 && ['nice', 'bad', 'cunning'].includes(b.type) ? Math.round(cfg.joinAt / goal * 100) : 0;
-    return `<div class="tb"><i style="width:${pct}%;background:${INFO[kindOf(b)].color}"></i>${notch ? `<u style="left:${notch}%"></u>` : ''}</div>`;
+    const pct = Math.max(0, Math.min(100, Math.round(b.tokens / goal * 100)));
+    return `<div class="tb"><i style="width:${pct}%;background:${INFO[kindOf(b)].color}"></i></div>`;
   }
 
   function updateRoster() {
@@ -1593,14 +1787,15 @@ const Sim = (() => {
       const sel = b === selected || (!!p && p === selected);
       const low = p ? Math.min(b.low, p.low) : b.low, high = p ? Math.max(b.peak, p.peak) : b.peak;
       const status = statusOf(b), bar = barHtml(b);
-      const key = `${Math.ceil(b.tokens)}|${Math.ceil(low)}|${Math.ceil(high)}|${b.alive}|${!!p}|${sel}|${status}|${bar}`;
+      const key = `${Math.ceil(b.tokens)}|${Math.ceil(low)}|${Math.ceil(high)}|${b.alive}|${!!b.revived}|${!!p}|${sel}|${status}|${bar}`;
       if (key === row.key) continue;
       row.key = key;
       row.tok.innerHTML = (p ? '<span class="x2">2 × </span>' : '') + Math.ceil(b.tokens) + bar;
-      row.types.innerHTML = icon(kindOf(b)) + (p ? icon(kindOf(p)) : '');
+      const mark = o => o.revived ? '<span class="revived" title="Revived by lightning">' + icon(kindOf(o)) + '</span>' : icon(kindOf(o));
+      row.types.innerHTML = mark(b) + (p ? mark(p) : '');
       row.range.textContent = `${Math.ceil(low)}–${Math.ceil(high)}`;
       row.status.textContent = status;
-      row.status.title = ({ 'To split': 'Close to splitting in two', 'To unpair': 'Close to unpairing into two robots', 'To pair': 'Low on tokens and free to pair up' })[status] || '';
+      row.status.title = ({ 'To unpair': 'Close to unpairing into two robots', 'To pair': 'Low on tokens and free to pair up' })[status] || '';
       row.tr.className = (b.alive ? '' : 'dead') + (b.mine ? ' me' : '') + (sel ? ' sel' : '');
     }
     if (rosterHeld) return; // do not reshuffle rows under the pointer
@@ -1646,10 +1841,12 @@ const Sim = (() => {
   /* ---------- summary cards and chart ---------- */
   function buildIconUi() {
     $('cards').innerHTML = ['nice', 'loner', 'cunning', 'bad'].map(t => `<div class="stat" title="${INFO[t].label}: ${INFO[t].note}"><div class="lbl">${icon(t)} ${INFO[t].label}</div><div class="num" id="n-${t}">0</div><div class="sub" id="s-${t}"></div></div>`).join('');
-    $('avgCard').innerHTML = '<div class="lbl">Average robot</div><div class="num" id="avgNum">–</div><div class="sub" id="avgSub"></div>';
+    $('avgCard').innerHTML = '<div class="facts"><div>Bots alive <b id="avgAlive">0</b></div><div>Average tokens <b id="avgNum">–</b></div><div title="How much food can be on the board, compared with normal. It falls once food starts running out.">Food supply <b id="avgFood">100%</b></div></div>' +
+      '<div class="team"><div class="lbl" title="Each type’s best robots, living or dead. Lowest average position stands 1st">Team<br>Standings<br><small id="teamTop">top 3 each</small></div><div id="ladder"></div></div>' +
+      '<b id="avgTime" title="Time elapsed">0:00</b>';
     $('mineCard').innerHTML = `<div class="lbl">${icon('mine')} Your robot <span id="mineMix"></span></div><div id="mineNow"></div>`;
     $('legend').innerHTML = TYPES.concat('mine').map(t => `<span>${icon(t)} ${INFO[t].label}: ${INFO[t].note}</span>`).join('') +
-      '<span id="splitNote"></span>' +
+      '<span id="teamNote"></span>' +
       '<span><svg class="ic" viewBox="0 0 12 12" fill="#d6e2ff"><circle cx="6" cy="6" r="3.5"/></svg> Small node</span>' +
       '<span><svg class="ic" viewBox="0 0 12 12" fill="#3a2457" stroke="#b98cff"><path d="M6 .5 11 3.3v5.4L6 11.5 1 8.7V3.3Z"/></svg> Vault (needs two)</span>';
   }
@@ -1672,21 +1869,34 @@ const Sim = (() => {
     const { w, h } = chartSize, c = cctx;
     c.clearRect(0, 0, w, h);
     if (!history.length || w < 60) return;
-    const now = { tick: sim.tick, s: typeStats() };
+    const now = { tick: sim.tick, s: typeStats(), pos: teamStandings().pos };
     const data = history[history.length - 1].tick === sim.tick ? history : history.concat(now);
-    const present = charted();
-    const val = (d, t) => d.s[t][chartMode];
-    let max = 10;
-    for (const d of data) for (const t of present) max = Math.max(max, val(d, t));
-    max = niceMax(max);
+    // one entry per line: its colour and its value at a sample (null once there is nothing to draw).
+    // "alive" counts robots per type; "team" is each type's total ladder position. Neither includes your robot.
+    const team = chartMode === 'team';
+    const lines = charted().filter(t => t !== 'mine' || chartMode === 'avg' || chartMode === 'total').map(t => ({
+      color: INFO[t].color,
+      type: t,
+      val: team ? d => d.pos[t] : chartMode === 'alive' ? d => d.s[t].n : d => chartMode === 'avg' && !d.s[t].n ? null : d.s[t][chartMode]
+    }));
+    let max = 10, min = 0;
+    for (const d of data) for (const l of lines) max = Math.max(max, l.val(d) || 0);
+    if (team) {
+      // averages sit well above zero, so fit the axis to them
+      min = max;
+      for (const d of data) for (const l of lines) min = Math.min(min, l.val(d));
+      min = Math.floor(min / 4) * 4; max = Math.ceil(max / 4) * 4;
+      if (max === min) max = min + 4;
+    } else max = niceMax(max);
     const span = Math.max(300, data[data.length - 1].tick);
     const X = tick => PAD.l + tick / span * (w - PAD.l - PAD.r);
-    const Y = v => h - PAD.b - v / max * (h - PAD.t - PAD.b);
+    // the team view is upside down: the lowest average is 1st, so it goes on top
+    const Y = v => team ? PAD.t + (v - min) / (max - min) * (h - PAD.t - PAD.b) : h - PAD.b - v / max * (h - PAD.t - PAD.b);
 
     c.font = '10px system-ui'; c.fillStyle = '#8e9ab3'; c.strokeStyle = '#232d42'; c.lineWidth = 1;
     c.textAlign = 'right'; c.textBaseline = 'middle';
     for (let i = 0; i <= 2; i++) {
-      const v = max * i / 2, y = Math.round(Y(v)) + 0.5;
+      const v = min + (max - min) * i / 2, y = Math.round(Y(v)) + 0.5;
       c.beginPath(); c.moveTo(PAD.l, y); c.lineTo(w - PAD.r, y); c.stroke();
       c.fillText(v >= 1000 ? +(v / 1000).toFixed(1) + 'k' : String(Math.round(v)), PAD.l - 5, y);
     }
@@ -1696,44 +1906,45 @@ const Sim = (() => {
     // a tick mark at every whole minute; numbers only where there is room
     const perMin = 60 * TPS / span * (w - PAD.l - PAD.r), every = Math.max(1, Math.ceil(28 / perMin));
     c.strokeStyle = '#5a688a'; c.fillStyle = '#8e9ab3'; c.textAlign = 'center';
-    for (let m = 1; m * 60 * TPS <= span; m++) {
+    for (let m = 0; m * 60 * TPS <= span; m++) {
       const x = Math.round(X(m * 60 * TPS)) + 0.5;
       c.beginPath(); c.moveTo(x, h - PAD.b); c.lineTo(x, h - PAD.b + 4); c.stroke();
       if (m % every === 0 && x > PAD.l + 44 && x < w - PAD.r - 52) c.fillText(String(m), x, h - 3);
     }
     c.strokeStyle = '#232d42';
 
+    // where the food started running out (once only 10 robots were left)
+    if (sim.fadeFrom !== undefined) {
+      const x = Math.round(X(sim.fadeFrom)) + 0.5;
+      c.strokeStyle = 'rgba(200,206,220,.45)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x, PAD.t); c.lineTo(x, h - PAD.b); c.stroke();
+      const right = x < w - PAD.r - 56;
+      c.fillStyle = '#8e9ab3'; c.textAlign = right ? 'left' : 'right'; c.textBaseline = 'top';
+      c.fillText('food drops', right ? x + 3 : x - 3, PAD.t);
+      c.textBaseline = 'alphabetic';
+    }
+
     c.lineWidth = 2; c.lineJoin = 'round';
-    for (const t of present) {
-      c.strokeStyle = INFO[t].color; c.beginPath();
+    for (const l of lines) {
+      c.strokeStyle = l.color; c.beginPath();
       let started = false, last = null;
       for (const d of data) {
-        if (chartMode === 'avg' && !d.s[t].n) break; // line ends when the type dies out
-        const x = X(d.tick), y = Y(val(d, t));
+        const v = l.val(d);
+        if (v === null) break; // line ends when the type dies out
+        const x = X(d.tick), y = Y(v);
         started ? c.lineTo(x, y) : c.moveTo(x, y);
         started = true; last = [x, y];
       }
       c.stroke();
-      if (last) { c.fillStyle = INFO[t].color; c.beginPath(); c.arc(last[0], last[1], 3, 0, Math.PI * 2); c.fill(); }
+      if (last) { c.fillStyle = l.color; c.beginPath(); c.arc(last[0], last[1], 3, 0, Math.PI * 2); c.fill(); }
     }
 
-    const tip = $('chartTip');
-    if (chartHover === null) { tip.style.display = 'none'; return; }
-    const tickAt = (chartHover - PAD.l) / (w - PAD.l - PAD.r) * span;
-    const d = data.reduce((a, b) => Math.abs(b.tick - tickAt) < Math.abs(a.tick - tickAt) ? b : a);
-    const x = X(d.tick);
-    c.strokeStyle = '#5a688a'; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(x, PAD.t); c.lineTo(x, h - PAD.b); c.stroke();
-    tip.innerHTML = `<div class="muted">${minutes(d.tick)}</div>` + present.map(t => `<div>${icon(t)} ${INFO[t].label} <b>${Math.round(val(d, t))}</b> <span class="muted">(${d.s[t].n} alive)</span></div>`).join('');
-    tip.style.display = 'block';
-    tip.style.left = (x + 10 + tip.offsetWidth > w ? Math.max(0, x - 10 - tip.offsetWidth) : x + 10) + 'px';
-    tip.style.top = '4px';
+    // fixed key under the chart, always in the same order, with each line's value right now
+    const key = ['nice', 'loner', 'cunning', 'bad', 'mine'].map(t => lines.find(l => l.type === t)).filter(Boolean)
+      .map(l => `<span style="color:${l.color}">${l.type === 'mine' ? 'You' : INFO[l.type].label}<b>${team ? l.val(now).toFixed(1) : Math.round(l.val(now) || 0)}</b></span>`).join('');
+    $('chartKey').classList.toggle('five', lines.some(l => l.type === 'mine'));
+    if ($('chartKey').dataset.html !== key) { $('chartKey').dataset.html = key; $('chartKey').innerHTML = key; }
   }
-  const hoverChart = e => { chartHover = e.clientX - chart.getBoundingClientRect().left; drawChart(); };
-  chart.addEventListener('pointermove', hoverChart);
-  chart.addEventListener('pointerdown', hoverChart);
-  chart.addEventListener('pointerleave', () => { chartHover = null; drawChart(); });
-
   const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   // where a living robot stands among all the living, by tokens
   const placeText = me => {
@@ -1741,12 +1952,24 @@ const Sim = (() => {
     return `${ordinal(1 + living.filter(b => b.tokens > me.tokens).length)} of ${living.length}`;
   };
   const mixText = mix => ['nice', 'loner', 'cunning', 'bad'].map(t => `${INFO[t].label} ${Math.round(mix[t] * 100)}%`).join(' · ');
+  const FOOD_COLORS = {
+    low: { main: '#ffd23f', glow: 'rgba(255,210,63,.2)', fill: '#4d4117', lock: '#fff0b8' },
+    lower: { main: '#ff5a66', glow: 'rgba(255,90,102,.2)', fill: '#57242b', lock: '#ffd3d7' }
+  };
+  // '' while food is normal, 'low' (yellow) once it starts falling, 'lower' (red) from 75% down
+  function foodWarn() {
+    if (sim.fadeFrom === undefined) return '';
+    return Math.round(sim.foodSupply() * 100) > 75 ? 'low' : 'lower';
+  }
   function updateAvg() {
     const a = sim.avgTokens;
     $('avgNum').textContent = a == null ? '–' : Math.round(a);
+    $('avgFood').textContent = Math.round(sim.foodSupply() * 100) + '%';
+    $('avgFood').className = foodWarn();
+    $('avgTime').textContent = clock(sim.tick);
+    $('avgAlive').textContent = sim.bots.filter(b => b.alive && !b.mine).length;
     const c = sim.cfg;
-    $('levels').innerHTML = `<span>Split at <b>${c.splitAt > 0 ? c.splitAt : 'off'}</b></span><span>Pair below <b>${c.joinAt > 0 ? c.joinAt : 'off'}</b></span><span>Unpair at <b>${c.joinAt > 0 ? Math.round(sim.partAt) : 'off'}</b></span>`;
-    $('avgSub').innerHTML = sim.cfg.joinAt > 0 && a != null ? `<span>pairs unpair at ${Math.round(sim.partAt)}</span>` : '';
+    $('levels').innerHTML = `<span>Pair below <b>${c.joinAt > 0 ? c.joinAt : 'off'}</b></span><span>Unpair at <b>${c.joinAt > 0 ? Math.round(sim.partAt) : 'off'}</b></span>`;
   }
   function updateMine() {
     updateAvg();
@@ -1759,11 +1982,33 @@ const Sim = (() => {
       : `Ran out of tokens at ${clock(me.died)}`;
   }
 
+  // every robot's place on the ladder, in roster order by tokens (dead ones below the living, latest death first);
+  // a pair fills two places. A team's score is the average place of its best TEAM_TOP robots (living or dead), and the lowest is 1st.
+  // Every team counts the same number, so it shrinks to the smallest team’s size if that is under TEAM_TOP.
+  const TEAM_TOP = 3;
+  function teamStandings() {
+    const pos = {}, n = {}, teams = TYPES.filter(t => sim.cfg[t] > 0);
+    const top = Math.min(TEAM_TOP, ...teams.map(t => sim.cfg[t]));
+    for (const t of TYPES) pos[t] = n[t] = 0;
+    const cmp = (a, b) => (b.alive - a.alive) || (a.alive ? b.tokens - a.tokens : b.died - a.died);
+    const line = sim.bots.slice().sort((a, b) => cmp(a, b) || a.id - b.id);
+    // robots that are level share the middle of the places they fill, so no type is ahead just by being listed first
+    for (let i = 0, j; i < line.length; i = j) {
+      for (j = i + 1; j < line.length && !cmp(line[i], line[j]); j++);
+      const place = (i + 1 + j) / 2;
+      for (const b of line.slice(i, j)) if (!b.mine && n[b.type] < top) { pos[b.type] += place; n[b.type]++; }
+    }
+    for (const t of TYPES) if (n[t]) pos[t] /= n[t];
+    return { pos, teams, top, place: t => 1 + teams.filter(o => pos[o] < pos[t]).length };
+  }
+
   function updateUi() {
     updateMine();
     $('tick').textContent = clock(sim.tick);
     $('alive').textContent = sim.bots.filter(b => b.alive).length;
     const s = typeStats();
+    const { pos, teams, top: teamTop, place: teamPlace } = teamStandings();
+    $('teamTop').textContent = `top ${teamTop} each`;
     for (const t of TYPES) {
       $('n-' + t).textContent = `${s[t].n} of ${sim.cfg[t]}`;
       $('s-' + t).innerHTML = [['avg', 'avg', 'average'], ['total', 'total', 'total']].map(([k, label, word]) => {
@@ -1772,9 +2017,19 @@ const Sim = (() => {
         const place = 1 + TYPES.filter(o => s[o].n && Math.round(s[o][k]) > v).length;
         const medal = s[t].n ? `<i class="medal m${place}" title="Place ${place} by ${word} tokens">${place}</i>` : '<i class="medal none"></i>';
         return `<span><em>${label} ${v}</em>${medal}</span>`;
-      }).join('');
+      }).join('') + (sim.cfg[t] > 0
+        ? `<span><em>avg pos ${pos[t].toFixed(1)}</em><i class="medal m${teamPlace(t)}" title="Place ${teamPlace(t)} by the average position of its top ${teamTop} (lowest is best)">${teamPlace(t)}</i></span>`
+        : '<span><em>avg pos –</em><i class="medal none"></i></span>');
     }
+    // team podium: lowest average position stands 1st
+    const ranked = teams.slice().sort((a, b) => pos[a] - pos[b]);
+    const ladder = ['1st', '2nd', '3rd', '4th'].map((label, i) => {
+      const t = ranked[i], place = t ? teamPlace(t) - 1 : i;
+      return `<div title="${t ? `${INFO[t].label}: avg pos ${pos[t].toFixed(1)}` : ''}"><div class="who${t && !s[t].n ? ' out' : ''}">${t ? icon(t) : ''}</div><div class="step" style="height:${[27, 22, 17, 12][place]}px">${['1st', '2nd', '3rd', '4th'][place]}</div></div>`;
+    }).join('');
+    if ($('ladder').innerHTML !== ladder) $('ladder').innerHTML = ladder;
     drawChart();
+    updateBench();
     updateRoster();
     if (logDirty && $('log').style.display === 'block') {
       $('log').innerHTML = logLines.join('') || '<div>Nothing has happened yet.</div>';
@@ -1783,6 +2038,12 @@ const Sim = (() => {
   }
 
   /* ---------- controls ---------- */
+  $('zapBtn').onclick = () => { // test button
+    if (flying.size && [...flying.values()].some(t => t > performance.now())) return; // one at a time
+    if (sim.strikeNow()) { consumeEvents(); updateUi(); return; }
+    $('zapBtn').textContent = '⚡ Nobody to revive';
+    setTimeout(() => { $('zapBtn').textContent = '⚡ Lightning'; }, 1500);
+  };
   $('playBtn').onclick = () => setPlaying(!playing);
   $('stepBtn').onclick = () => { setPlaying(false); tickOnce(); updateUi(); };
   const SPEEDS = [0.1, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -1792,6 +2053,7 @@ const Sim = (() => {
   $('endNewBtn').onclick = () => start(true);
   $('endReplayBtn').onclick = () => start(false);
   $('endCloseBtn').onclick = () => $('end').classList.remove('open'); // stays paused so you can read the results
+  $('lastBtn').onclick = () => { setPlaying(false); $('end').classList.add('open'); }; // the popup keeps what it showed at the finish
   $('keepBtn').onclick = () => { $('end').classList.remove('open'); setPlaying(true); };
 
   $('tabSeg').addEventListener('click', e => {
@@ -1805,6 +2067,10 @@ const Sim = (() => {
   $('chartMode').addEventListener('click', e => {
     if (!e.target.dataset.mode) return;
     chartMode = e.target.dataset.mode;
+    $('chartCap').innerHTML = {
+      avg: '<b>Living bots</b> · average tokens', total: '<b>Living bots</b> · total tokens',
+      alive: '<b>Bots alive</b> · how many of each type are left', team: `<b>Team standings</b> · avg pos of each type’s top ${teamStandings().top}, lowest value is 1st`
+    }[chartMode];
     [...$('chartMode').children].forEach(b => b.classList.toggle('on', b === e.target));
     drawChart();
   });
@@ -1815,12 +2081,12 @@ const Sim = (() => {
     ['Population', [['nice', 'Nice robots', 0, 50, 1], ['bad', 'Bad robots', 0, 50, 1], ['cunning', 'Cunning robots', 0, 50, 1], ['loner', 'Loner robots', 0, 50, 1]]],
     ['Game feel', [['foodLvl', 'Food|(1 = scarce, 10 = plentiful)', 1, 10, 1], ['costLvl', 'Cost of living|(1 = cheap, 10 = costly)', 1, 10, 1]]],
     // the old raw numbers, tucked away under "Advanced"
-    ['Robot speeds (arena units per tick)', [['niceSpeed', 'Nice speed', 0.5, 6, 0.1], ['badSpeed', 'Bad speed', 0.5, 6, 0.1], ['cunningSpeed', 'Cunning speed', 0.5, 6, 0.1], ['lonerSpeed', 'Loner speed', 0.5, 6, 0.1]], true],
+    ['Robot speeds (arena units per tick)', [['niceSpeed', 'Nice speed', 0.5, 6, 0.05], ['badSpeed', 'Bad speed', 0.5, 6, 0.05], ['cunningSpeed', 'Cunning speed', 0.5, 6, 0.05], ['lonerSpeed', 'Loner speed', 0.5, 6, 0.05]], true],
     ['Economy', [['startTokens', 'Starting tokens', 10, 500, 5], ['foodSpread', 'Food pushed to the edges (%)', 0, 100, 5],
-      ['smallPayout', 'Small node payout', 1, 100, 1], ['vaultPayout', 'Large vault payout', 2, 400, 2]], true],
-    ['Pairs and limits', [['maxBots', 'Most robots at once', 10, 300, 5], ['partPct', 'Pairs unpair at % of average robot', 50, 300, 5],
+      ['smallPayout', 'Small node payout', 1, 100, 1], ['vaultPayout', 'Large vault payout', 2, 400, 1]], true],
+    ['Pairs', [['partPct', 'Pairs unpair at % of average robot', 50, 300, 5],
       ['nicePairSpeed', 'Nice pair speed (%)', 20, 100, 5], ['cunningPairSpeed', 'Cunning pair speed (%)', 20, 100, 5], ['badPairSpeed', 'Bad pair speed (%)', 20, 100, 5]], true],
-    ['Combat and behavior', [['theftChance', 'Theft success chance (%)', 0, 100, 1], ['penalty', 'Failure penalty (×stake)', 1, 3, 0.1],
+    ['Combat and behavior', [['theftChance', 'Theft success chance (%)', 0, 100, 1], ['penalty', 'Failure penalty (×stake)', 1, 3, 0.05],
       ['witness', 'Witness / memory radius', 0, 600, 10], ['noise', 'Desperation noise (%)', 0, 50, 1]], true]
   ];
   /* The simple controls. Each one sets several of the raw numbers at once; level 5 and "Normal" are the standard game.
@@ -1828,13 +2094,9 @@ const Sim = (() => {
   const CONTROLS = [
     { key: 'foodLvl', off: 1, n: 10, raw: i => ({ smallMax: [9, 10, 10, 11, 12, 13, 14, 15, 16, 17][i], vaultMax: [3, 3, 4, 4, 4, 4, 4, 5, 5, 5][i] }) },
     { key: 'costLvl', off: 1, n: 10, raw: i => ({ upkeep: [0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.115, 0.13, 0.15][i] }) },
-    { key: 'fadeMode', off: 0, n: 4, raw: i => [{ fadeStart: 0, fadeLength: 4 }, { fadeStart: 8, fadeLength: 8 }, { fadeStart: 5, fadeLength: 4 }, { fadeStart: 3, fadeLength: 3 }][i] },
-    { key: 'splitMode', off: 0, n: 4, raw: i => ({ splitAt: [0, 130, 180, 260][i] }) },
-    { key: 'pairMode', off: 0, n: 2, raw: i => ({ joinAt: [0, 35][i] }) }
+    { key: 'pairMode', off: 0, n: 2, raw: i => ({ joinAt: [0, 33][i] }) }
   ];
   const CHOICES = [
-    ['fadeMode', 'Food runs out', ['Never', 'Slow', 'Normal', 'Fast']],
-    ['splitMode', 'Splitting', ['Off', 'Early', 'Normal', 'Late']],
     ['pairMode', 'Pairing', ['Off', 'On']]
   ];
   const levelIndex = (c, v) => Math.max(0, Math.min(c.n - 1, Math.round(Number(v)) - c.off));
@@ -1863,7 +2125,7 @@ const Sim = (() => {
   const plain = label => label.replace('|', ' ');
   const fieldHtml = ([k, label, min, max, step]) =>
     `<div class="field${SUB_KEYS.has(k) ? ' sub' : ''}"><label for="f-${k}">${labelHtml(label)}</label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" aria-label="${plain(label)}"><input type="number" id="f-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}" inputmode="decimal"></div>`;
-  const MY_FIELDS = [['myNice', 'Nice %', 0, 100, 1], ['myLoner', 'Loner %', 0, 100, 1], ['myCunning', 'Cunning %', 0, 100, 1], ['myBad', 'Bad %', 0, 100, 1], ['myStay', 'Stay on one style|(seconds)', 1, 300, 1], ['mineSpeed', 'Your robot speed', 0.5, 6, 0.1]];
+  const MY_FIELDS = [['myNice', 'Nice %', 0, 100, 1], ['myLoner', 'Loner %', 0, 100, 1], ['myCunning', 'Cunning %', 0, 100, 1], ['myBad', 'Bad %', 0, 100, 1], ['myStay', 'Stay on one style|(seconds)', 1, 300, 1], ['mineSpeed', 'Your robot speed', 0.5, 6, 0.05]];
   $('settingsBody').innerHTML = SETTINGS.filter(g => !g[2]).map(([title, fields]) => `<h2>${title}</h2>` + fields.map(fieldHtml).join('')).join('');
   $('settingsBody').insertAdjacentHTML('afterbegin', '<h2>Your robot</h2><div class="field"><label for="f-myBot">Add your robot</label><select id="f-myBot"><option value="1">Yes</option><option value="0">No</option></select></div>' +
     MY_FIELDS.map(fieldHtml).join('') + '<div class="field"><label for="f-myReact">Switch style after each encounter</label><select id="f-myReact"><option value="1">Yes</option><option value="0">No</option></select></div>');
@@ -1871,23 +2133,33 @@ const Sim = (() => {
   [...$('settingsBody').querySelectorAll('h2')].find(h => h.textContent === 'Population').insertAdjacentHTML('afterend',
     '<div class="field"><label for="f-equalStart">Same number of each type</label><select id="f-equalStart"><option value="0">No</option><option value="1">Yes</option></select></div>');
   $('settingsBody').insertAdjacentHTML('beforeend',
-    '<h2>Appearance</h2><div class="field"><label for="f-icons">Icon style<small>(changes right away)</small></label><select id="f-icons"><option value="shapes">Shapes</option><option value="robots">Robots</option></select></div>');
+    '<h2>Appearance</h2><div class="field"><label for="f-icons">Icon style<small>(changes right away)</small></label><select id="f-icons"><option value="shapes">Shapes</option><option value="robots">Robots</option></select></div>' +
+    '<div class="field"><label for="f-revivePause">Pause for revivals<small>(changes right away)</small></label><select id="f-revivePause"><option value="yes">Yes</option><option value="no">No</option></select></div>' +
+    '<p class="cap">These two stay as you set them, even after you reload. Other settings go back to their defaults unless you save them as a preset.</p>');
   $('settingsBody').insertAdjacentHTML('beforeend',
     '<details class="adv"><summary>Advanced</summary><p class="muted">These numbers were tuned to keep the four types close to even. A small change can swing the whole game.</p>' +
     '<h2>Details</h2><p class="muted">What the settings above add up to right now.</p>' +
     '<p class="muted"><b>Your robot.</b> <span id="myStayNote"></span> <span id="myMixNote"></span></p>' +
     '<p class="muted"><b>Food.</b> <span id="foodNote"></span></p>' +
     '<p class="muted"><b>Cost of living.</b> <span id="costNote"></span></p>' +
-    '<p class="muted"><b>Food runs out.</b> <span id="fadeNote"></span></p>' +
-    '<p class="muted"><b>Splitting.</b> <span id="splitDetail"></span></p>' +
+    '<p class="muted"><b>Food comes back.</b> An eaten dot or a used vault is replaced in about 1 second at the start of a game. The wait grows steadily to about 10 seconds at the 2 minute mark and stays there.</p>' +
+    '<p class="muted"><b>Food runs out.</b> Once only 10 robots are left (yours not counted), the number of small nodes and vaults the board can hold shrinks steadily: half of normal after 2 minutes, and none comes back after 4. “Food supply” on the board shows how much is left; it, the food dots and the vaults turn yellow once this starts, and red from 75% down. This always happens, whatever the food level.</p>' +
+    '<p class="muted"><b>Lightning.</b> It first strikes once 10% of the starting robots have died, then every 15 seconds, up to 4 times a game. It revives a random dead robot with 50 tokens (or the living average, if lower). A robot can be revived once, a type with nobody left stays out, and there are no strikes once the food starts dropping. The bolts beside “Bench” show how many strikes are left, and the bench reads “closed” when there are none. The game pauses for a few seconds while its icon moves from the bench to the board. With “Pause for revivals” set to No in Settings, the game keeps going and the revived robot joins in when its icon lands. A revived robot has a box around its type icon in the roster; on the bench, a boxed robot is back in play and a dim one is out for good.</p>' +
+    '<p class="muted"><b>Standings.</b> Every robot has a place: living robots first, richest at the top, then dead robots, the latest to die first. A type’s “avg pos” is the average place of its best 3 robots, living or dead, and the lowest ranks 1st in Team Standings, much like scoring a cross-country race. Robots that are level share their places, so every type starts even. If any type starts with fewer than 3, every type counts that smaller number. Your robot holds a place but belongs to no team.</p>' +
+    '<p class="muted"><b>Crowds.</b> When picking a vault, Nice and Cunning robots tend to look elsewhere if others of their own type are already ahead of them on the way there (two for Nice, one for Cunning).</p>' +
     '<p class="muted"><b>Pairing.</b> <span id="pairDetail"></span></p>' +
     SETTINGS.filter(g => g[2]).map(([title, fields]) => `<h2>${title}</h2>` + fields.map(fieldHtml).join('')).join('') + '</details>');
+  $('f-revivePause').value = revivePause ? 'yes' : 'no';
+  $('f-revivePause').onchange = e => {
+    revivePause = e.target.value === 'yes';
+    try { localStorage.setItem(PAUSE_STORE, e.target.value); } catch (err) { /* storage blocked */ }
+  };
   $('f-icons').value = iconStyle;
   $('f-icons').onchange = e => {
     iconStyle = e.target.value;
     try { localStorage.setItem(ICON_STORE, iconStyle); } catch (err) { /* storage blocked */ }
     buildIconUi(); buildRoster(); updateUi();
-    $('splitNote').textContent = teamNote(sim.cfg);
+    $('teamNote').textContent = teamNote(sim.cfg);
   };
   // the pick-one controls sit under the two level sliders
   $('f-costLvl').closest('.field').insertAdjacentHTML('afterend',
@@ -1903,16 +2175,13 @@ const Sim = (() => {
   function showPairNote() {
     const n = k => Number($('f-' + k).value) || 0;
     const d = derive(Object.fromEntries(CONTROLS.map(c => [c.key, Number($('f-' + c.key).value)])));
-    const floor = 2 * d.joinAt + 20, cap = d.splitAt > 0 ? d.splitAt - 20 : 0;
+    const floor = 2 * d.joinAt + 20;
     $('pairNote').textContent = !d.joinAt ? 'Pairing is off.'
       : 'Nice, Bad and Cunning robots that run low on tokens can pair with their own kind. Pairing gives them a boost and a better chance of surviving, and they unpair again once their tokens recover.';
     $('pairDetail').textContent = !d.joinAt ? 'Off.'
-      : `A robot pairs with its own kind when it has fewer than ${d.joinAt} tokens. Joining gives each 10 bonus tokens; a pair pays half the upkeep and gets double from small nodes. A pair unpairs when each robot reaches ${n('partPct')}% of the average robot (a pair counts as two), never below ${floor}${cap ? ` or above ${cap}` : ''}, and at once if it becomes the richest robot alive. Loners and your robot never pair.`;
+      : `A robot pairs with its own kind when it has fewer than ${d.joinAt} tokens. Joining gives each 10 bonus tokens; a pair pays half the upkeep and gets double from small nodes. A pair unpairs when each robot reaches ${n('partPct')}% of the average robot (a pair counts as two), never below ${floor}, and at once if it becomes the richest robot alive. Loners and your robot never pair. A robot also won’t pair with one it has blacklisted, even of its own type. Anyone close enough to see a raid blacklists the raider, including other Bad robots, and a new pair shares both robots’ grudges. So Bad robots rarely find an acceptable partner. Bad robots also run low on tokens less often than Nice or Cunning.`;
     $('foodNote').textContent = `Level ${$('f-foodLvl').value}: up to ${d.smallMax} small nodes (${n('smallPayout')} tokens each) and ${d.vaultMax} vaults (${n('vaultPayout')} tokens) on the board at once.`;
     $('costNote').textContent = `Level ${$('f-costLvl').value}: each robot loses ${d.upkeep} tokens a tick, about ${(d.upkeep * 30).toFixed(1)} a second.`;
-    $('fadeNote').textContent = !d.fadeStart ? 'Food never runs out.'
-      : `Food comes back less and less often from minute ${d.fadeStart}, and stops completely at minute ${d.fadeStart + d.fadeLength}.`;
-    $('splitDetail').textContent = d.splitAt > 0 ? `A robot with ${d.splitAt} tokens splits in two, each half keeping half. The board holds at most ${n('maxBots')} robots.` : 'Off.';
   }
   function showMix() {
     showPairNote();
@@ -1989,7 +2258,7 @@ const Sim = (() => {
     'Mostly Nice': { nice: 30, bad: 2, cunning: 2, loner: 6 },
     'Raider Siege': { bad: 18, theftChance: 80 },
     'Scarce Food': { foodLvl: 1, costLvl: 8 },
-    'Boom Times': { foodLvl: 10, costLvl: 3, splitMode: 1, maxBots: 150 }
+    'Boom Times': { foodLvl: 10, costLvl: 3 }
   };
   const STORE = 'tokenArena.presets';
   function savedPresets() {
@@ -2060,30 +2329,30 @@ const Sim = (() => {
     const config = Object.assign({}, cfg);
     const job = batch = {
       total: +$('batchRuns').value, cap: +$('batchMins').value * 60 * TPS,
-      done: 0, ticks: 0, reached: 0, one: 0, start: config, sole: zero(), lead: zero(), alive: zero(), five: zero(), first: zero(),
-      mine: { alive: 0, tokens: 0, place: 0, first: 0 }
+      done: 0, ticks: 0, reached: 0, start: config,
+      lead: Object.assign(zero(), { mine: 0 }), five: Object.assign(zero(), { mine: 0 }), // your robot gets a column too
+      mine: { alive: 0, tokens: 0, place: 0 }
     };
     let run = null, five = null;
     batchButtons(true);
 
+    // the five richest right now, your robot included if it is still alive
+    function richest(living) {
+      const all = run.mine && run.mine.alive ? living.concat(run.mine) : living.slice();
+      return all.sort((a, b) => b.tokens - a.tokens).slice(0, 5);
+    }
     function record(living) {
-      const tokens = zero();
-      for (const b of living) { tokens[b.type] += b.tokens; job.alive[b.type]++; }
-      const types = TYPES.filter(t => tokens[t] > 0);
-      if (types.length === 1) {
-        job.sole[types[0]]++; job.one++;
-      }
+      const me = run.mine && run.mine.alive ? run.mine : null;
+      const tokens = Object.assign(zero(), { mine: me ? me.tokens : 0 });
+      for (const b of living) tokens[b.type] += b.tokens;
+      const types = TYPES.concat('mine').filter(t => tokens[t] > 0);
       if (types.length) job.lead[types.reduce((a, b) => tokens[b] > tokens[a] ? b : a)]++;
-      if (five) {
-        job.reached++;
-        for (const b of five) job.five[b.type]++;
-        if (five.length) job.first[five[0].type]++;
-      }
-      const me = run.mine;
-      if (me && me.alive) {
-        const place = 1 + living.filter(b => b.tokens > me.tokens).length;
-        job.mine.alive++; job.mine.tokens += me.tokens; job.mine.place += place;
-        if (place === 1) job.mine.first++;
+      if (five) job.reached++;
+      // a run cut off before five were left counts its five richest robots at that moment
+      for (const b of five || richest(living)) job.five[b.mine ? 'mine' : b.type]++;
+      if (me) {
+        job.mine.alive++; job.mine.tokens += me.tokens;
+        job.mine.place += 1 + living.filter(b => b.tokens > me.tokens).length;
       }
       job.ticks += run.tick; job.done++;
     }
@@ -2095,7 +2364,7 @@ const Sim = (() => {
         run.step(); run.events.length = 0;
         if (run.tick % 10 && run.tick < job.cap) continue;
         const living = run.bots.filter(b => b.alive && !b.mine);
-        if (!five && living.length <= 5) five = living.slice().sort((a, b) => b.tokens - a.tokens);
+        if (!five && living.length <= 5) five = richest(living);
         const oneType = new Set(living.map(b => b.type)).size <= 1;
         if (run.tick >= job.cap || !living.length || (oneType && five)) { record(living); run = null; }
       }
@@ -2111,28 +2380,26 @@ const Sim = (() => {
     if (!job.start.myBot) return '';
     const m = job.mine;
     return `<p>${icon('mine')} <b>Your robot</b><br>Still alive at the end in ${m.alive} of ${job.done} runs.` +
-      (m.alive ? `<br>When alive: ${Math.round(m.tokens / m.alive)} tokens and place ${(m.place / m.alive).toFixed(1)} on average.<br>Had the most tokens in ${m.first} of ${job.done} runs.` : '') + '</p>';
+      (m.alive ? `<br>When alive: ${Math.round(m.tokens / m.alive)} tokens and place ${(m.place / m.alive).toFixed(1)} on average.` : '') + '</p>';
   }
   function showBatch(job, finished) {
     $('batchBar').style.width = (job.done / job.total * 100) + '%';
     $('batchStatus').textContent = `${job.done} of ${job.total} runs${finished ? job.stopped ? ' (stopped)' : ' finished' : '…'}`;
     if (!job.done) { $('batchOut').innerHTML = ''; return; }
     const pct = (v, of) => of ? Math.round(v / of * 100) + '%' : '–';
-    const fiveTotal = TYPES.reduce((n, t) => n + job.five[t], 0);
-    const line = (label, fn) => `<tr><td>${label}</td>${TYPES.map(t => `<td>${fn(t)}</td>`).join('')}</tr>`;
-    $('batchOut').innerHTML = `<table class="res"><thead><tr><th></th>${TYPES.map(t => `<th>${icon(t)} ${INFO[t].label}</th>`).join('')}</tr></thead><tbody>` +
-      line('Robots at start', t => job.start[t]) +
-      line('Only type left', t => pct(job.sole[t], job.done)) +
+    const cols = ['nice', 'loner', 'cunning', 'bad', 'mine'], on = !!job.start.myBot; // your robot's cells stay blank when it is off
+    const fiveTotal = cols.reduce((n, t) => n + job.five[t], 0);
+    const line = (label, fn) => `<tr><td>${label}</td>${cols.map(t => `<td>${t === 'mine' && !on ? '' : fn(t)}</td>`).join('')}</tr>`;
+    $('batchOut').innerHTML = `<table class="res"><thead><tr><th></th>${cols.map(t => `<th>${icon(t)} ${INFO[t].label}</th>`).join('')}</tr></thead><tbody>` +
+      line('Robots at start', t => t === 'mine' ? 1 : job.start[t]) +
       line('Most tokens at end', t => pct(job.lead[t], job.done)) +
-      line('Robots alive at end', t => (job.alive[t] / job.done).toFixed(1)) +
-      line('Share of final five', t => pct(job.five[t], fiveTotal)) +
-      line('First among final five', t => pct(job.first[t], job.reached)) +
-      `</tbody></table><p class="muted">Average run ${(job.ticks / job.done / TPS / 60).toFixed(1)} min.<br>${job.reached} of ${job.done} got down to five robots.<br>${job.one} of ${job.done} ended with only one type left.</p>` + mineReport(job);
+      line('Share of top five', t => pct(job.five[t], fiveTotal)) +
+      `</tbody></table><p class="muted">Average run ${(job.ticks / job.done / TPS / 60).toFixed(1)} min.<br>${job.reached} of ${job.done} runs got down to five robots or less.</p>` + mineReport(job);
   }
   /* ---------- help overview ---------- */
   const HELP_TYPES = {
     nice: ['Trusting teammate', 'Waits at a vault for a partner and shares the payout evenly. Runs away from robots it has learned to distrust. When it is low on tokens it can pair up with another Nice robot.',
-      'Steady income from vaults, and it gains the most from pairing and splitting.', 'A Cunning partner can betray it and take the whole vault, and Bad robots raid it.'],
+      'Steady income from vaults, and it gains the most from pairing.', 'A Cunning partner can betray it and take the whole vault, and Bad robots raid it.'],
     bad: ['Raider', 'Hunts the richest robot nearby and tries to take its tokens by force. It is the fastest type, and it lives off other robots rather than collecting food or opening vaults.',
       'One successful raid can win a lot, and its speed catches most targets.', 'A failed raid costs far more than it would have won, and every robot that sees a raid blacklists the raider.'],
     cunning: ['Con artist', 'Acts cooperative at a vault, then betrays a Nice partner and keeps the whole payout. It only collects half from small nodes.',
@@ -2144,9 +2411,9 @@ const Sim = (() => {
   $('helpBody').innerHTML = `
     <h2>The goal</h2>
     <p>Robots roam the arena collecting tokens. Every robot burns a few tokens all the time just to stay alive, and a robot with none left is out. The aim is to be the last type standing.</p>
-    <p>Small nodes pay a single robot. Vaults need two robots at once to open, and pay them both. After a few minutes the food starts to run out, so every game ends.</p>
+    <p>Small nodes pay a single robot. Vaults need two robots at once to open, and pay them both. Once only a few robots are left (10 as standard), the food starts to run out, so every game ends.</p>
     <h2>When the game ends</h2>
-    <p>The game ends as soon as only one type has robots left. That type wins, and a summary shows the top five, how many robots started, split and died, and how long it ran. If the last robots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching.</p>
+    <p>The game ends as soon as only one type has robots left. That type wins, and a summary shows the individual top five, the team standings, how many robots started and died, and how long it ran. If the last robots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching, and the Last Result button brings it back until you start a new run.</p>
     <h2>The four types</h2>
     <div class="hgrid">${['nice', 'bad', 'cunning', 'loner'].map(t => `
       <div class="hcard" style="--c:${INFO[t].color}">
@@ -2158,20 +2425,23 @@ const Sim = (() => {
     </div>
     <h2>What else can happen</h2>
     <ul>
-      <li><b>Split:</b> a robot that gets rich enough splits in two, and each half keeps half the tokens.</li>
-      <li><b>Pair:</b> Nice, Bad and Cunning robots that run low on tokens can pair with their own kind. A pair gets a bonus, pays less upkeep and gathers more food.</li>
+      <li><b>Pair:</b> Nice, Bad and Cunning robots that run low on tokens can pair with their own kind. A pair gets a bonus, pays less upkeep and gathers more food. Robots won’t pair with anyone they distrust, so Bad robots, which often see each other raid, rarely pair.</li>
       <li><b>Unpair:</b> a pair breaks up again once its tokens recover.</li>
       <li><b>Memory:</b> robots that see a betrayal or a raid remember who did it. Nice robots avoid anyone on their blacklist.</li>
       <li><b>Desperation:</b> a robot that is nearly out of tokens sometimes acts out of character.</li>
+      <li><b>Lightning:</b> now and then a bolt brings a dead robot back from the bench under the arena. Each robot can be revived only once. The game pauses to show it, which you can turn off in Settings.</li>
+      <li><b>Food:</b> eaten dots and used vaults come back quickly at first, then more slowly over the first two minutes.</li>
+      <li><b>Team Standings:</b> every robot, living or dead, has a place in line by tokens and by how long it lasted. Each type is scored on its best 3, and the lowest average place ranks 1st.</li>
+      <li><b>Early and late:</b> Bad robots often lead early, while Nice robots fall behind. In longer games this tends to reverse, as raiders run short of easy targets and Nice robots’ steady vault income adds up.</li>
     </ul>
     <h2>Your robot</h2>
-    <div class="hmine">${icon('mine', true)}<p>Your robot is off by default. To add it, open Settings and set “Add your robot” to Yes. It shows up as the pink robot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often or after an encounter. It can’t pair or split, and it doesn’t count toward which type wins.</p></div>
+    <div class="hmine">${icon('mine', true)}<p>Your robot is off by default. To add it, open Settings and set “Add your robot” to Yes. It shows up as the pink robot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often or after an encounter. It can’t pair, and it doesn’t count toward which type wins.</p></div>
     <h2>Using the board</h2>
     <ul>
       <li><b>Click a robot</b> to see its details. A blue line shows where it is heading, red lines show who it is running from, and orange lines show who is coming for it.</li>
-      <li>The <b>roster</b> lists every robot with its tokens, and the chart tracks each type’s average over time.</li>
+      <li>The <b>roster</b> lists every robot with its tokens, and the chart tracks each type over time: average tokens, total tokens, robots alive, or team standing.</li>
       <li><b>Replay Same Start</b> reruns the same starting layout. <b>New Random Run</b> starts a fresh one.</li>
-      <li><b>Settings</b> changes food, upkeep, splitting, pairing and more. <b>Batch Test</b> plays many games at once and reports which types come out on top.</li>
+      <li><b>Settings</b> changes food, upkeep, pairing and more. <b>Batch Test</b> plays many games at once and reports which types come out on top.</li>
     </ul>`;
   let resumeAfterHelp = true;
   function openHelp() { resumeAfterHelp = playing; setPlaying(false); $('help').classList.add('open'); $('helpBody').scrollTop = 0; }
@@ -2215,6 +2485,7 @@ const Sim = (() => {
   chartSize = sizeCanvas(chart, cctx);
   markSort();
   start(true);
+  setPlaying(false); // the first load waits for Play
   requestAnimationFrame(frame);
 })();
 </script>
