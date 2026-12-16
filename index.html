@@ -274,7 +274,6 @@
       <button id="replayBtn">Replay Same Start</button>
       <button id="settingsBtn">Settings</button>
       <button id="batchBtn">Batch Test</button>
-      <button id="zapBtn" type="button" title="For testing: revive a random dead robot now">⚡ Lightning</button>
       <button id="helpBtn" class="helpbtn" title="How the game works">Help</button>
       <button id="lastBtn" type="button" hidden>Last Result</button>
       <div class="stats"><span>Time <b id="tick">0:00</b></span><span>Living bots <b id="alive">0</b></span></div>
@@ -573,15 +572,15 @@ const Sim = (() => {
 
     /* ---------- lightning ---------- */
     let strikeAt; // set once enough have died
-    let strikes = 0; // lightning's own strikes; the test button's don't count toward the limit
-    function strike(forced) {
+    let strikes = 0;
+    function strike() {
       if (strikeAt === undefined && sim.totals.deaths >= Math.ceil(sim.bots.length * REVIVE_AFTER)) strikeAt = sim.tick;
-      if (!forced && (sim.fadeFrom !== undefined || strikes >= REVIVES || strikeAt === undefined || sim.tick < strikeAt)) return false;
+      if (sim.fadeFrom !== undefined || strikes >= REVIVES || strikeAt === undefined || sim.tick < strikeAt) return false;
       // a type that has been wiped out stays out
       const alive = new Set(sim.bots.filter(b => b.alive).map(b => b.type));
       const dead = sim.bots.filter(b => !b.alive && !b.revived && (b.mine || alive.has(b.type)));
-      if (!dead.length) { if (!forced) strikeAt = sim.tick + TPS; return false; }
-      if (!forced) { strikes++; strikeAt = sim.tick + REVIVE_EVERY * TPS; }
+      if (!dead.length) { strikeAt = sim.tick + TPS; return false; }
+      strikes++; strikeAt = sim.tick + REVIVE_EVERY * TPS;
       const b = dead[Math.floor(rng() * dead.length)];
       let sum = 0, n = 0;
       for (const o of sim.bots) if (o.alive && !o.mine) { sum += o.tokens; n++; }
@@ -1008,7 +1007,6 @@ const Sim = (() => {
     // how many strikes are still to come; none once the food starts dropping
     sim.maxStrikes = REVIVES;
     sim.strikesLeft = () => sim.fadeFrom === undefined ? REVIVES - strikes : 0;
-    sim.strikeNow = () => { rebuildGrid(); return strike(true); };
     // read-only helpers for the roster and tooltip
     sim.partAt = partAt;
     sim.canPair = canPair;
@@ -2038,12 +2036,6 @@ const Sim = (() => {
   }
 
   /* ---------- controls ---------- */
-  $('zapBtn').onclick = () => { // test button
-    if (flying.size && [...flying.values()].some(t => t > performance.now())) return; // one at a time
-    if (sim.strikeNow()) { consumeEvents(); updateUi(); return; }
-    $('zapBtn').textContent = '⚡ Nobody to revive';
-    setTimeout(() => { $('zapBtn').textContent = '⚡ Lightning'; }, 1500);
-  };
   $('playBtn').onclick = () => setPlaying(!playing);
   $('stepBtn').onclick = () => { setPlaying(false); tickOnce(); updateUi(); };
   const SPEEDS = [0.1, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
