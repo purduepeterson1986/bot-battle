@@ -193,6 +193,9 @@
   .field label small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
   .field select { grid-column: 2; justify-self: start; width: auto; min-width: 120px; max-width: 100%; }
   .field.sub { margin-left: 14px; padding-left: 12px; border-left: 2px solid var(--line); grid-template-columns: 162px 1fr 78px; }
+  .field .pick { grid-column: 2 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+  #iconPreview { display: flex; align-items: center; gap: 8px; }
+  #iconPreview svg.ic, #iconPreview svg.ic.bot { width: 26px; height: 26px; vertical-align: 0; }
   .field input[type=range] { accent-color: var(--accent); }
   .field { display: grid; grid-template-columns: 190px 1fr 78px; gap: 10px; align-items: center; min-height: 34px; }
   .field input[type=number] { width: 100%; height: 28px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 0 6px; font: inherit; }
@@ -253,6 +256,7 @@
     .field.sub { grid-template-columns: 1fr 78px; margin-left: 8px; padding-left: 10px; }
     .field select { grid-column: 1 / -1; grid-row: 2; margin-bottom: 4px; min-width: 140px; }
     .field input[type=range] { grid-column: 1 / -1; grid-row: 2; }
+    .field .pick { grid-column: 1 / -1; grid-row: 2; margin-bottom: 4px; }
     #topbar { gap: 5px; padding: 6px; }
     #topbar button { flex: 1 0 auto; height: 36px; padding: 0 8px; font-size: 12px; }
     #topbar #playBtn, #topbar #stepBtn { flex: 0 0 auto; min-width: 62px; }
@@ -1072,24 +1076,115 @@ const Sim = (() => {
       { d: 'M-7 8Q0 14 7 8', line: INK, w: 2.5 }
     ],
     bad: [
+      { d: 'M0-16V-22L5-27', line: null, w: 2.5 },
+      { d: box(-18, -17, 36, 35, 7), body: true },
+      { d: disc(0, -1, 10), fill: INK }, { d: disc(0, 0, 5), fill: '#ffe58a' }, { d: disc(0, 0, 2), fill: INK },
+      { d: 'M-15-14L0-6L15-14V-9L0-1L-15-9Z', fill: '#8c1f2a' },
+      { d: 'M-8 13H8', line: INK, w: 2.5 }
+    ]
+  };
+  /* "Fantasy" and "Animals" styles: same kind of parts as the robots, drawn on a 0–48 grid. */
+  const oval = (x, y, rx, ry) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
+  const FANTASY = {
+    nice: [ // fairy
+      { d: oval(11, 21, 10, 12) + oval(37, 21, 10, 12) + oval(13, 34, 7, 7) + oval(35, 34, 7, 7), fill: '#a9c8ff' },
+      { d: 'M24 20L36 45Q24 49 12 45Z', body: true }, { d: disc(24, 15, 10), body: true },
+      { d: disc(20.5, 15, 2) + disc(27.5, 15, 2), fill: INK }, { d: 'M20 19Q24 22.5 28 19', line: INK, w: 1.8 },
+      { d: 'M24 0L25.6 3.6L29 5L25.6 6.4L24 9L22.4 6.4L19 5L22.4 3.6Z', fill: '#fff' }
+    ],
+    loner: [ // hermit wizard
+      { d: 'M27 1L37 24H11Z', body: true }, { d: box(4, 22, 40, 6, 3), body: true },
+      { d: box(13, 28, 22, 8, 1), fill: '#f0c9a0' }, { d: disc(19, 31, 2.2) + disc(29, 31, 2.2), fill: INK },
+      { d: 'M11 33Q18 31 24 36Q30 31 37 33Q36 44 24 48Q12 44 11 33Z', fill: '#e8ecf4' }, { d: disc(25, 14, 3), fill: '#fff' }
+    ],
+    cunning: [ // imp
+      { d: 'M11 20Q3 12 8 1Q11 12 20 13ZM37 20Q45 12 40 1Q37 12 28 13ZM11 24L0 20L11 35ZM37 24L48 20L37 35Z' },
+      { d: 'M24 11Q40 11 39 28Q37 40 24 47Q11 40 9 28Q8 11 24 11Z', body: true },
+      { d: 'M14 23L22 27L15 29ZM34 23L26 27L33 29Z', fill: INK }, { d: 'M16 34Q24 41 34 32', line: INK, w: 2.6 },
+      { d: 'M29 36L31 40L33 34.5Z', fill: '#fff' }
+    ],
+    bad: [ // dragon, wings spread
+      { d: 'M20 24L0 6Q4 18 1 31Q7 26 9 34Q14 28 19 35ZM28 24L48 6Q44 18 47 31Q41 26 39 34Q34 28 29 35Z', fill: '#f2737d' },
+      { d: 'M24 20Q34 30 32 40Q30 47 24 48Q18 47 16 40Q14 30 24 20Z', body: true },
+      { d: 'M24 28Q29 34 28 40Q27 44 24 45Q21 44 20 40Q19 34 24 28Z', fill: '#ffe58a' },
+      { d: 'M16 13L10 1L20 8H28L38 1L32 13Q33 23 24 27Q15 23 16 13Z', body: true },
+      { d: 'M18 13L23 16L19 17ZM30 13L25 16L29 17Z', fill: '#ffe58a' },
+      { d: disc(22, 22, 1) + disc(26, 22, 1), fill: INK }
+    ],
+    mine: [ // knight
+      { d: 'M24 12Q22 0 36 1Q45 3 45 14Q38 6 30 12Z', fill: '#f7b5ea' },
+      { d: 'M8 27Q8 10 24 10Q40 10 40 27V42Q24 50 8 42Z', body: true },
+      { d: box(11, 23, 26, 5, 1.5) + box(22, 23, 4, 17, 1.5), fill: INK }, { d: disc(15, 35, 1.7) + disc(33, 35, 1.7), fill: INK }
+    ]
+  };
+  const ANIMALS = {
+    nice: [ // dog
+      { d: oval(24, 25, 16, 17), body: true },
+      { d: 'M13 9Q2 8 2 22Q2 33 9 33Q15 28 15 13ZM35 9Q46 8 46 22Q46 33 39 33Q33 28 33 13Z', fill: '#2f62bd', body: true },
+      { d: oval(24, 33, 10, 8), fill: '#e8ecf4' }, { d: disc(18, 21, 2.6) + disc(30, 21, 2.6) + oval(24, 29, 4, 3), fill: INK },
+      { d: 'M21 36Q21 45 24 45Q27 45 27 36Z', fill: '#ff8fa8' }, { d: 'M18 35Q24 39 30 35', line: INK, w: 1.8 }
+    ],
+    loner: [ // turtle
+      { d: box(8, 32, 7, 11, 3) + box(27, 32, 7, 11, 3) + 'M5 31L0 35L7 35Z', fill: '#7fdcbd' },
+      { d: disc(40, 26, 8), fill: '#7fdcbd' }, { d: 'M3 35Q4 10 20 10Q36 10 37 35Z', body: true },
+      { d: 'M13 18H27L32 27L27 35M13 18L8 27L13 35M8 27H32M13 18L10 13M27 18L30 13', line: INK, w: 1.8 },
+      { d: disc(42, 23, 2), fill: INK }, { d: 'M40 30Q44 31 47 28', line: INK, w: 1.5 }
+    ],
+    cunning: [ // fox
+      { d: 'M5 2L20 13H28L43 2L42 24L46 30L24 47L2 30L6 24Z', body: true },
+      { d: 'M9 8L17 14L10 19ZM39 8L31 14L38 19Z', fill: INK },
+      { d: 'M3 30L18 31L24 41L30 31L45 30L24 46.5Z', fill: '#fff' },
+      { d: 'M12 22L20 26L13 27ZM36 22L28 26L35 27Z', fill: INK }, { d: oval(24, 44, 4, 3), fill: INK }
+    ],
+    bad: [ // bear
+      { d: disc(11, 12, 8) + disc(37, 12, 8), body: true }, { d: disc(11, 12, 3.5) + disc(37, 12, 3.5), fill: INK },
+      { d: oval(24, 27, 19, 19), body: true },
+      { d: 'M10 17L21 23M38 17L27 23', line: INK, w: 3 }, { d: disc(16, 24, 2.8) + disc(32, 24, 2.8), fill: '#ffe58a' },
+      { d: oval(24, 35, 11, 9), fill: '#f2b0b6' }, { d: oval(24, 30, 4.5, 3), fill: INK },
+      { d: 'M17 40Q24 33 31 40Z', fill: INK }, { d: 'M19 39L21 43L23 37.5ZM25 37.5L27 43L29 39Z', fill: '#fff' }
+    ],
+    mine: [ // owl
+      { d: 'M9 4L18 11Q24 9 30 11L39 4L40 16Q45 24 42 34Q38 47 24 47Q10 47 6 34Q3 24 8 16Z', body: true },
+      { d: disc(16, 22, 8.5) + disc(32, 22, 8.5), fill: '#fff' }, { d: disc(17, 22, 3.8) + disc(31, 22, 3.8), fill: INK },
+      { d: 'M20 29H28L24 36Z', fill: '#ffe58a' }, { d: 'M15 39L18 42L21 39M27 39L30 42L33 39', line: INK, w: 1.8 }
+    ]
+  };
+  // "Emoji" style: round faces.
+  const face = { d: disc(0, 0, 19), body: true };
+  const EMOJI = {
+    nice: [face, { d: 'M-12-3Q-7-10-2-3M2-3Q7-10 12-3', line: INK, w: 2.8 }, { d: 'M-11 4H11Q9 15 0 15Q-9 15-11 4Z', fill: INK }],
+    loner: [face, { d: box(-15, -8, 13, 9, 3) + box(2, -8, 13, 9, 3), fill: INK }, { d: 'M-19-6H19', line: INK, w: 2.2 }, { d: 'M-7 9H7', line: INK, w: 2.5 }],
+    cunning: [face, { d: disc(-7, -1, 4) + disc(7, -1, 4), fill: '#fff' }, { d: disc(-4.8, -1, 2.3) + disc(9.2, -1, 2.3), fill: INK },
+      { d: 'M-12-8H-3M3-9L12-13', line: INK, w: 2.8 }, { d: 'M-8 9Q2 12 10 5', line: INK, w: 2.8 }],
+    mine: [face, { d: 'M' + starPoints(-7.5, -3, 6.5).map(p => p.join(' ')).join('L') + 'ZM' + starPoints(7.5, -3, 6.5).map(p => p.join(' ')).join('L') + 'Z', fill: '#ffe58a' },
+      { d: 'M-10 6H10Q8 15 0 15Q-8 15-10 6Z', fill: INK }],
+    bad: [
       { d: disc(0, 0, 19), body: true },
       { d: disc(-6, 0, 3.6) + disc(6, 0, 3.6), fill: '#fff' }, { d: disc(-5, 0, 1.8) + disc(7, 0, 1.8), fill: INK },
       { d: 'M-11-10L-3-5M11-10L3-5', line: INK, w: 3 }, { d: 'M-7 11Q0 5 7 11', line: INK, w: 2.5 }
     ]
   };
+  // view: the SVG box; k: size on the board relative to a robot; shift: where the drawing's middle is
+  const ICON_SETS = {
+    robots: { parts: ROBOTS, view: '-24 -28 48 48', k: 1 / 17, shift: [0, 0] },
+    fantasy: { parts: FANTASY, view: '0 0 48 49', k: 1 / 19, shift: [-24, -25] },
+    animals: { parts: ANIMALS, view: '0 0 48 49', k: 1 / 19, shift: [-24, -25] },
+    emoji: { parts: EMOJI, view: '-21 -21 42 42', k: 1 / 18, shift: [0, 0] }
+  };
   const ICON_STORE = 'tokenArena.icons';
   let iconStyle = 'robots';
-  try { if (localStorage.getItem(ICON_STORE) === 'shapes') iconStyle = 'shapes'; } catch (e) { /* storage blocked */ }
+  try { const v = localStorage.getItem(ICON_STORE); if (v === 'shapes' || ICON_SETS[v]) iconStyle = v; } catch (e) { /* storage blocked */ }
   const PAUSE_STORE = 'tokenArena.revivePause';
   let revivePause = true; // hold the game while lightning brings a robot back
   try { if (localStorage.getItem(PAUSE_STORE) === 'no') revivePause = false; } catch (e) { /* storage blocked */ }
   const icon = (type, robots) => {
     const c = INFO[type].color;
-    if (iconStyle === 'robots' || robots) {
-      const parts = ROBOTS[type].map(p => 'line' in p
+    if (robots || iconStyle !== 'shapes') {
+      const set = ICON_SETS[robots ? 'robots' : iconStyle];
+      const parts = set.parts[type].map(p => 'line' in p
         ? `<path d="${p.d}" fill="none" stroke="${p.line || c}" stroke-width="${p.w}" stroke-linecap="round"/>`
         : `<path d="${p.d}" fill="${p.fill || c}"/>`).join('');
-      return `<svg class="ic bot" viewBox="-24 -28 48 48" role="img" aria-label="${INFO[type].label}">${parts}</svg>`;
+      return `<svg class="ic bot" viewBox="${set.view}" role="img" aria-label="${INFO[type].label}">${parts}</svg>`;
     }
     const shape = {
       circle: '<circle cx="6" cy="6" r="5.5"/>', triangle: '<path d="M6 0.5 12 11H0Z"/>',
@@ -1376,8 +1471,8 @@ const Sim = (() => {
     const top5 = top5Rows();
     const items = [
       ['Starting robots', sim.bots.length],
-      ['Deaths', t.deaths],
       ['Revived by lightning', t.revived],
+      ['Deaths', t.deaths],
       ['Survivors', living.length],
       ['Vaults shared', t.splits], ['Betrayals', t.betrayals],
       ['Successful raids', t.thefts], ['Failed raids', t.fails],
@@ -1429,10 +1524,11 @@ const Sim = (() => {
 
   const robotPaths = {}; // Path2D versions, built on first use
   function drawRobot(b) {
-    const parts = robotPaths[kindOf(b)] || (robotPaths[kindOf(b)] = ROBOTS[kindOf(b)].map(p => Object.assign({ path: new Path2D(p.d) }, p)));
-    const k = b.r / 17;
+    const set = ICON_SETS[iconStyle], key = iconStyle + kindOf(b);
+    const parts = robotPaths[key] || (robotPaths[key] = set.parts[kindOf(b)].map(p => Object.assign({ path: new Path2D(p.d) }, p)));
+    const k = b.r * set.k;
     ctx.save();
-    ctx.translate(b.x, b.y); ctx.scale(k, k);
+    ctx.translate(b.x, b.y); ctx.scale(k, k); ctx.translate(...set.shift);
     ctx.lineCap = 'round';
     for (const p of parts) {
       if ('line' in p) { ctx.strokeStyle = p.line || INFO[kindOf(b)].color; ctx.lineWidth = p.w; ctx.stroke(p.path); continue; }
@@ -1533,7 +1629,7 @@ const Sim = (() => {
         ctx.strokeStyle = `rgba(94,230,150,${0.65 - pulse * 0.45})`; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 7 + pulse * 7, 0, Math.PI * 2); ctx.stroke();
       }
-      if (iconStyle === 'robots') drawRobot(b);
+      if (iconStyle !== 'shapes') drawRobot(b);
       else {
         shapePath(ctx, kindOf(b), b.x, b.y, b.r);
         ctx.fillStyle = INFO[kindOf(b)].color; ctx.fill();
@@ -2125,7 +2221,7 @@ const Sim = (() => {
   [...$('settingsBody').querySelectorAll('h2')].find(h => h.textContent === 'Population').insertAdjacentHTML('afterend',
     '<div class="field"><label for="f-equalStart">Same number of each type</label><select id="f-equalStart"><option value="0">No</option><option value="1">Yes</option></select></div>');
   $('settingsBody').insertAdjacentHTML('beforeend',
-    '<h2>Appearance</h2><div class="field"><label for="f-icons">Icon style<small>(changes right away)</small></label><select id="f-icons"><option value="shapes">Shapes</option><option value="robots">Robots</option></select></div>' +
+    '<h2>Appearance</h2><div class="field"><label for="f-icons">Icon style<small>(changes right away)</small></label><div class="pick"><select id="f-icons"><option value="shapes">Shapes</option><option value="robots">Robots</option><option value="fantasy">Fantasy</option><option value="animals">Animals</option><option value="emoji">Emoji</option></select><span id="iconPreview"></span></div></div>' +
     '<div class="field"><label for="f-revivePause">Pause for revivals<small>(changes right away)</small></label><select id="f-revivePause"><option value="yes">Yes</option><option value="no">No</option></select></div>' +
     '<p class="cap">These two stay as you set them, even after you reload. Other settings go back to their defaults unless you save them as a preset.</p>');
   $('settingsBody').insertAdjacentHTML('beforeend',
@@ -2146,11 +2242,13 @@ const Sim = (() => {
     revivePause = e.target.value === 'yes';
     try { localStorage.setItem(PAUSE_STORE, e.target.value); } catch (err) { /* storage blocked */ }
   };
+  const showIconPreview = () => { $('iconPreview').innerHTML = ['nice', 'loner', 'cunning', 'bad', 'mine'].map(t => `<span title="${INFO[t].label}">${icon(t)}</span>`).join(''); };
   $('f-icons').value = iconStyle;
+  showIconPreview();
   $('f-icons').onchange = e => {
     iconStyle = e.target.value;
     try { localStorage.setItem(ICON_STORE, iconStyle); } catch (err) { /* storage blocked */ }
-    buildIconUi(); buildRoster(); updateUi();
+    showIconPreview(); buildIconUi(); buildRoster(); updateUi();
     $('teamNote').textContent = teamNote(sim.cfg);
   };
   // the pick-one controls sit under the two level sliders
