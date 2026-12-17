@@ -51,13 +51,13 @@
   #bench .seat.gone svg.ic { opacity: .5; } /* out for good */
   #bench .seat.back { border-radius: 5px; background: rgba(255,210,63,.22); box-shadow: 0 0 0 1px #ffd23f; }
   #bench .seat.back svg.ic { filter: none; opacity: 1; }
-  #rows .revived { display: inline-block; line-height: 0; padding: 2px; margin: -3px 1px; border-radius: 5px; background: rgba(255,210,63,.22); box-shadow: 0 0 0 1px #ffd23f; } /* same box as on the bench */
+  #rows .revived, .who .revived, #tip .revived, #mineCard .revived { display: inline-block; line-height: 0; padding: 2px; margin: -3px 1px; border-radius: 5px; background: rgba(255,210,63,.22); box-shadow: 0 0 0 1px #ffd23f; } /* same box as on the bench */
   .flyer { position: fixed; z-index: 4; pointer-events: none; filter: drop-shadow(0 0 7px #ffd23f); }
   .flyer.drop { filter: none; }
   /* shooting-star tail: brightest and widest beside the robot, fading away above it */
   .flyer .tail { position: absolute; left: 50%; bottom: 70%; width: 9px; height: 0; transform: translateX(-50%); clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); }
   .flyer.drop svg.ic { position: relative; }
-  #bench .seat.falling { visibility: hidden; } /* its robot is still on the way down */
+  #bench .seat.falling { visibility: hidden; } /* its bot is still on the way down */
   .bolt { position: fixed; z-index: 4; pointer-events: none; filter: drop-shadow(0 0 8px #ffd23f); }
   .flyer svg.ic, .flyer svg.ic.bot { width: 100%; height: 100%; display: block; }
   .flyer b { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; color: #ffd23f; }
@@ -110,6 +110,7 @@
   #mineCard .lbl { flex-wrap: wrap; column-gap: 5px; white-space: normal; }
   #mineMix { margin-left: auto; }
   #mineCard { container-type: inline-size; }
+  #mineCard #mineIcon.revived { margin: 1px 2px 1px 1px; } /* room so the box is not clipped */
   #mineNow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
   /* fixed widths either side, so the bar stays put and only its dot moves */
   #mineNow span:first-child { flex: 0 0 168px; white-space: nowrap; }
@@ -133,14 +134,15 @@
   #chartKey span { display: flex; align-items: center; white-space: nowrap; }
   #chartKey b { margin-left: 7px; color: var(--text); } /* a space between the label and its value */
   #chartKey.five { font-size: 10.5px; }
-  #chartKey.five b { margin-left: 4px; } /* with your robot there is one more to fit */
+  #chartKey.five b { margin-left: 4px; } /* with your bot there is one more to fit */
 
   /* Roster / log */
   #lower { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-  #tabs { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); gap: 8px; }
+  #tabs { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); gap: 8px; flex-wrap: wrap; }
   #tabSeg { flex: none; }
-  #levels { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; gap: 2px 12px; font-size: 11px; color: var(--muted); }
-  #playBtn2 { flex: none; min-width: 64px; height: 28px; font-size: 12px; }
+  #levels span { white-space: nowrap; }
+  #levels { display: flex; flex: 1; min-width: 90px; flex-wrap: wrap; gap: 2px 12px; font-size: 11px; color: var(--muted); }
+  #playBtn2 { flex: none; min-width: 64px; height: 28px; margin-left: auto; font-size: 12px; }
   #levels b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
   .helpbtn { margin-left: 10px; }
   #help .modal { width: min(700px, 100%); }
@@ -212,6 +214,8 @@
   .field select { grid-column: 2; justify-self: start; width: auto; min-width: 120px; max-width: 100%; }
   .field.sub { margin-left: 14px; padding-left: 12px; border-left: 2px solid var(--line); grid-template-columns: 162px 1fr 78px; }
   .field .pick { grid-column: 2 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+  #reactNote, .pick .note { flex: 1 1 130px; font-size: 11px; line-height: 1.35; }
+  #f-myReact, #f-pairMode { grid-column: auto; min-width: 90px; }
   #iconPreview { display: flex; align-items: center; gap: 8px; }
   #iconPreview svg.ic, #iconPreview svg.ic.bot { width: 26px; height: 26px; vertical-align: 0; }
   .field input[type=range] { accent-color: var(--accent); }
@@ -223,10 +227,12 @@
   .endgrid > span:nth-of-type(even) { text-align: right; font-variant-numeric: tabular-nums; }
   .endgrid .head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
   .endgrid .head small { display: block; font-weight: 400; color: var(--muted); }
+  .endgrid span small { font-weight: 300; font-size: 12px; opacity: .7; }
   .endgrid span.ind { padding-left: 16px; }
   /* place, icon and name each in their own column, so they line up down the list */
   .who { display: inline-grid; grid-template-columns: 34px 16px auto; column-gap: 8px; align-items: center; }
   .who .ic { justify-self: center; }
+  .who .revived { justify-self: center; margin: -3px -2px; }
   .who small { color: var(--muted); font-weight: 400; font-size: 12px; font-variant-numeric: tabular-nums; margin-left: 4px; }
   #endTitle { display: flex; align-items: center; gap: 8px; }
   .muted { color: var(--muted); }
@@ -234,8 +240,10 @@
   select, .presets input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; height: 32px; padding: 0 8px; min-width: 0; }
   .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--line); }
   .presets select, .presets input { flex: 1 1 130px; }
-  #presetMsg { flex-basis: 100%; color: var(--muted); font-size: 12px; }
-  #presetMsg:empty { display: none; }
+  .presets .msg { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+  .presets .msg:empty { display: none; }
+  #settingsBody .presets { padding: 6px 0 8px; border-bottom: 0; }
+  #settingsBody .presets[hidden] { display: none; }
   .batchopts { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0; }
   .bar { height: 6px; border-radius: 3px; background: #2c354a; overflow: hidden; margin-bottom: 4px; }
   .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
@@ -319,8 +327,8 @@
       </div>
       <div id="cards"></div>
       <div id="extras">
-        <div id="mineCard" class="stat" title="Your robot: acts on your mix"></div>
-        <div id="avgCard" class="stat" title="Average tokens of all living robots (a pair counts as two). Not counting your robot."></div>
+        <div id="mineCard" class="stat" title="Your bot: acts on your mix"></div>
+        <div id="avgCard" class="stat" title="Average tokens of all living bots (a pair counts as two). Not counting your bot."></div>
       </div>
       <div class="seg" id="chartMode"><button data-mode="avg" class="on">Average</button><button data-mode="total">Total</button><button data-mode="alive">Alive</button><button data-mode="team">Team</button></div>
       <div id="chartCap"><b>Living bots</b> · average tokens</div>
@@ -339,7 +347,7 @@
         <table>
           <colgroup><col style="width:7%"><col style="width:22%"><col style="width:12%"><col style="width:24%"><col style="width:19%"><col style="width:16%"></colgroup>
           <thead><tr>
-            <th class="pos" title="Place on the ladder: living robots by tokens, then the latest to die">#</th>
+            <th class="pos" title="Place on the ladder: living bots by tokens, then the latest to die">#</th>
             <th>Name</th>
             <th data-sort="type" tabindex="0">Type</th>
             <th data-sort="tokens" tabindex="0" class="tok">Tokens</th>
@@ -357,13 +365,6 @@
 <div class="overlay" id="settings" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="modal">
     <header>Settings</header>
-    <div class="presets">
-      <select id="presetSel" aria-label="Preset"></select>
-      <button id="presetDel" disabled>Delete</button>
-      <input id="presetName" type="text" maxlength="30" placeholder="Name these settings" aria-label="New preset name">
-      <button id="presetSave">Save preset</button>
-      <span id="presetMsg" role="status"></span>
-    </div>
     <div class="body" id="settingsBody"></div>
     <footer>
       <button id="defaultsBtn" style="margin-right:auto">Reset to Defaults</button>
@@ -515,7 +516,7 @@ const Sim = (() => {
 
     /* The user's own robot. Its type stays 'mine'; `act` is whichever of the four
        ways of behaving it is in right now, redrawn after each encounter with another
-       robot (a raid either way, or opening a vault), or after 15 seconds without one. */
+       bot (a raid either way, or opening a vault) or each dot it eats, or after myStay seconds without either. */
     const weights = MIX.map(([, key]) => Math.max(0, cfg[key]));
     const sum = weights.reduce((a, w) => a + w, 0);
     const mix = {};
@@ -567,12 +568,12 @@ const Sim = (() => {
       sim.pending.push({ kind: node.kind, at: sim.tick + Math.floor(wait * (0.8 + rng() * 0.4)) });
     }
 
-    const ENCOUNTERS = ['theft', 'fail', 'betray', 'coop'];
+    const ENCOUNTERS = ['theft', 'fail', 'betray', 'coop', 'harvest']; // eating a dot counts too
     const emit = e => {
       e.now = e.b ? [e.a.tokens, e.b.tokens] : [e.a.tokens]; // for the event log
       if (!e.was) e.was = e.now;
       sim.events.push(e);
-      if (cfg.myReact && ENCOUNTERS.includes(e.t)) for (const x of [e.a, e.b]) if (x.mine) x.moodDue = true;
+      if (cfg.myReact && ENCOUNTERS.includes(e.t)) for (const x of [e.a, e.b]) if (x && x.mine) x.moodDue = true;
     };
     function gain(bot, amount) {
       const p = bot.partner;
@@ -730,7 +731,7 @@ const Sim = (() => {
 
     /* ---------- steering decisions: each returns [dx, dy, speedScale] ---------- */
     const toward = (b, p, scale = 1) => {
-      b.aim = p; // remembered only so the board can draw where a selected robot is heading
+      b.aim = p; // remembered only so the board can draw where a selected bot is heading
       const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1;
       return [dx / d, dy / d, Math.min(scale, d / 6 + 0.1)];
     };
@@ -1070,9 +1071,9 @@ const Sim = (() => {
     bad: { label: 'Bad', color: '#d9434e', shape: 'triangle', note: 'raids others' },
     cunning: { label: 'Cunning', color: '#c99400', shape: 'diamond', note: 'betrays partners, half yield from small nodes' },
     loner: { label: 'Loner', color: '#10ac84', shape: 'square', note: 'farms alone' },
-    mine: { label: 'Your robot', color: '#e45fd0', shape: 'star', note: 'acts on your mix' }
+    mine: { label: 'Your bot', color: '#e45fd0', shape: 'star', note: 'acts on your mix' }
   };
-  const kindOf = b => b.mine ? 'mine' : b.type; // what a robot looks like and is counted as
+  const kindOf = b => b.mine ? 'mine' : b.type; // what a bot looks like and is counted as
   const starPoints = (x, y, r) => Array.from({ length: 10 }, (_, i) => {
     const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * 0.55 : r;
     return [x + Math.cos(a) * d, y + Math.sin(a) * d];
@@ -1205,7 +1206,7 @@ const Sim = (() => {
   let iconStyle = 'robots';
   try { const v = localStorage.getItem(ICON_STORE); if (v === 'shapes' || ICON_SETS[v]) iconStyle = v; } catch (e) { /* storage blocked */ }
   const PAUSE_STORE = 'tokenArena.revivePause';
-  let revivePause = true; // hold the game while lightning brings a robot back
+  let revivePause = true; // hold the game while lightning brings a bot back
   try { if (localStorage.getItem(PAUSE_STORE) === 'no') revivePause = false; } catch (e) { /* storage blocked */ }
   const icon = (type, robots) => {
     const c = INFO[type].color;
@@ -1226,6 +1227,8 @@ const Sim = (() => {
   const randomSeed = () => (Math.random() * 0xffffffff) >>> 0;
 
   let cfg = Object.assign({}, DEFAULTS);
+  const BOT_STORE = 'tokenArena.myBot';
+  try { if (localStorage.getItem(BOT_STORE) === '1') cfg.myBot = 1; } catch (e) { /* storage blocked */ }
   let sim, initSeed;
   let playing = true, speed = 1, accumulator = 0, lastFrame = 0, lastUi = 0;
   let effects = [], logLines = [], logDirty = true;
@@ -1319,7 +1322,7 @@ const Sim = (() => {
           log(`${who(e.a)} failed to rob ${who(e.b)} and lost ${Math.round(e.amt)}`, e); break;
         case 'pair':
           fx('ring', { x: e.a.x, y: e.a.y, r: 45, color: INFO[kindOf(e.a)].color }, 700);
-          log(`${icon(kindOf(e.a))} ${e.a.name} and ${e.b.name} joined as ${e.a.name} + ${e.b.name}`, e); break;
+          log(`${icon(kindOf(e.a))} ${e.a.name} and ${e.b.name} joined`, e); break;
         case 'unpair':
           fx('ring', { x: e.a.x, y: e.a.y, r: 45, color: INFO[kindOf(e.a)].color }, 700);
           log(`${icon(kindOf(e.a))} ${e.a.name} and ${e.b.name} unpaired`, e); break;
@@ -1351,16 +1354,16 @@ const Sim = (() => {
 
   // strike on the bench, slide up, slide across to the right, slide up into the board
   const REVIVE_PAUSE = 5000, REVIVE_BOLT = 700, REVIVE_LIFT = 500, REVIVE_HANG = 200, REVIVE_SLIDE = 1350, REVIVE_RISE = 900;
-  const flying = new Map(); // robot id -> time its icon lands; it is not drawn on the board before that
+  const flying = new Map(); // bot id -> time its icon lands; it is not drawn on the board before that
   function clearFlights() {
     flying.clear(); falling.clear();
     document.querySelectorAll('.flyer, .bolt').forEach(el => el.remove());
   }
   // A robot that runs out falls straight down, stops just above its line on the bench, slides across and drops into its seat.
   const DROP_FLASH = 1500, DROP_FALL = 3600, DROP_HANG = 450, DROP_SLIDE = 1350, DROP_SEAT = 1500;
-  const falling = new Map(); // robot id -> its falling icon; its seat stays empty until that lands
+  const falling = new Map(); // bot id -> its falling icon; its seat stays empty until that lands
   function seatOf(bot) {
-    updateBench(); // a robot that has only just died may not have its seat drawn yet
+    updateBench(); // a bot that has only just died may not have its seat drawn yet
     const bench = $('bench'), seat = bench.querySelector(`[data-id="${bot.id}"]`) || bench;
     // a crowded bench scrolls, so bring the seat into view first
     const over = seat.getBoundingClientRect(), box = bench.getBoundingClientRect();
@@ -1479,7 +1482,8 @@ const Sim = (() => {
   }
 
   // one standings line: place, icon, name
-  const whoHtml = (place, kind, name) => `<span class="who"><span>${place}</span>${icon(kind)}<span>${name}</span></span>`;
+  const badge = (kind, revived) => revived ? `<span class="revived" title="Revived by lightning">${icon(kind)}</span>` : icon(kind);
+  const whoHtml = (place, kind, name, revived) => `<span class="who"><span>${place}</span>${badge(kind, revived)}<span>${name}</span></span>`;
 
   // the ten best finishers: living robots by tokens, then the rest by who lasted longest
   function finishOrder() {
@@ -1490,7 +1494,7 @@ const Sim = (() => {
 
   function topRows() {
     return finishOrder().slice(0, 10).map((b, i) => [
-      whoHtml(ordinal(i + 1), kindOf(b), `${b.name}${b.partner && b.alive ? ' (paired)' : ''}`),
+      whoHtml(ordinal(i + 1), kindOf(b), `${b.name}${b.partner && b.alive ? ' (paired)' : ''}`, b.revived),
       b.alive ? `${Math.round(b.tokens)} tokens` : `out at ${clock(b.died)}`]);
   }
 
@@ -1506,12 +1510,12 @@ const Sim = (() => {
     const lastDied = living.length ? 0 : Math.max(...sim.bots.map(x => x.died));
     const tied = living.length ? [] : [...new Set(sim.bots.filter(x => x.died === lastDied).map(kindOf))];
     const winner = living.length ? kindOf(living[0]) : tied.length === 1 ? tied[0] : null;
-    $('endTitle').innerHTML = winner ? `${icon(winner)} ${winner === 'mine' ? 'Your robot' : INFO[winner].label + ' robots'} outlasted everyone`
-      : tied.length > 1 ? `Tie: ${tied.map(t => icon(t) + ' ' + INFO[t].label).join(' and ')} ran out together` : 'No robots survived';
+    $('endTitle').innerHTML = winner ? `${icon(winner)} ${winner === 'mine' ? 'Your bot' : INFO[winner].label + ' bots'} outlasted everyone`
+      : tied.length > 1 ? `Tie: ${tied.map(t => icon(t) + ' ' + INFO[t].label).join(' and ')} ran out together` : 'No bots survived';
     const t = sim.totals;
     const top = topRows();
     const items = [
-      ['Starting robots', sim.bots.length],
+      ['Starting bots', sim.bots.length],
       ['Revived by lightning', t.revived],
       ['Deaths', t.deaths],
       ['Survivors', living.length],
@@ -1519,11 +1523,11 @@ const Sim = (() => {
       ['Successful raids', t.thefts], ['Failed raids', t.fails],
       ['Tokens taken by force or trick', Math.round(t.stolen)], ['Small nodes harvested', t.harvests]
     ];
-    if (sim.mine) items.unshift(['Your robot', sim.mine.alive
+    if (sim.mine) items.unshift([sim.mine.revived ? 'Your bot <small>(revived)</small>' : 'Your bot', sim.mine.alive
       ? `${Math.round(sim.mine.tokens)} tokens, ${placeText(sim.mine).split(' ')[0]}`
       : `ran out at ${clock(sim.mine.died)}`]);
     // still alive, the line above already gives the place
-    if (sim.mine && !sim.mine.alive) items.splice(1, 0, ['Your robot finished', ordinal(1 + finishOrder().indexOf(sim.mine))]);
+    if (sim.mine && !sim.mine.alive) items.splice(1, 0, ['Your bot finished', ordinal(1 + finishOrder().indexOf(sim.mine))]);
     const row = ([k, v], cls) => `<span${cls ? ` class="${cls}"` : ''}>${k}</span><span>${v}</span>`;
     const st = teamStandings();
     const standings = `<b class="head">Team Standings <small>each type’s best ${st.top}, living or dead · lowest average position is 1st</small></b>` +
@@ -1666,7 +1670,7 @@ const Sim = (() => {
     ctx.lineCap = 'butt';
 
     for (const b of sim.bots) {
-      if (!b.alive || now < (flying.get(b.id) || 0)) continue; // a revived robot appears when its icon lands
+      if (!b.alive || now < (flying.get(b.id) || 0)) continue; // a revived bot appears when its icon lands
       // Both honest and cunning bots show the same "cooperate" signal
       if (b.waiting) {
         ctx.strokeStyle = `rgba(94,230,150,${0.65 - pulse * 0.45})`; ctx.lineWidth = 2.5;
@@ -1755,7 +1759,7 @@ const Sim = (() => {
           ctx.strokeText(text, x, ty); ctx.fillText(text, x, ty);
         }
       } else if (f.type === 'out') {
-        if (Math.floor(k * 10) % 2 === 0) { // five flashes where a robot ran out
+        if (Math.floor(k * 10) % 2 === 0) { // five flashes where a bot ran out
           ctx.strokeStyle = f.color; ctx.lineWidth = 4;
           ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.stroke();
         }
@@ -1794,7 +1798,7 @@ const Sim = (() => {
   }
   function tipHtml(b) {
     const doing = !b.alive ? 'Dead' : b.stun > 0 ? 'Knocked back' : b.noisy ? 'Desperate' : b.waiting ? 'Signalling “cooperate”' : ({ nice: 'Seeking a vault', bad: b.cooldown ? 'Lying low' : 'Hunting', cunning: 'Looking for a mark', loner: 'Foraging' })[b.act];
-    return `<div>${icon(kindOf(b))} <b>${pairName(b)}</b> <span class="muted">${INFO[kindOf(b)].label}${b.mine ? ` · acting ${INFO[b.act].label}` : ''}</span></div>
+    return `<div>${badge(kindOf(b), b.revived)} <b>${pairName(b)}</b> <span class="muted">${INFO[kindOf(b)].label}${b.mine ? ` · acting ${INFO[b.act].label}` : ''}</span></div>
       <div>${Math.round(b.tokens)} tokens <span class="muted">· ${doing}</span></div>
       <div class="muted">Cooperated ${b.coop} · Harmed ${b.harm}</div>
       <div class="muted">Distrusted by ${distrustedBy(b, livingNice())} Nice · Avoids ${[...b.blacklist].filter(id => sim.bots[id].alive).length}</div>${b.partner ? '<div class="muted">Paired: tokens shown are each</div>' : ''}${progressTip(b)}`;
@@ -1807,7 +1811,7 @@ const Sim = (() => {
     if (html !== tipCache) { tipCache = html; tip.innerHTML = html; }
     tip.style.display = 'block';
     const sx = view.ox + b.x * view.scale, sy = view.oy + b.y * view.scale, off = b.r * view.scale + 14;
-    if (view.w < 500) { // small arena: dock in the corner farthest from the robot
+    if (view.w < 500) { // small arena: dock in the corner farthest from the bot
       tip.style.left = (sx < view.w / 2 ? view.w - tip.offsetWidth - 4 : 4) + 'px';
       tip.style.top = (sy < view.h / 2 ? view.h - tip.offsetHeight - 4 : 4) + 'px';
       return;
@@ -1930,11 +1934,11 @@ const Sim = (() => {
       if (key === row.key) continue;
       row.key = key;
       row.tok.innerHTML = (p ? '<span class="x2">2 × </span>' : '') + Math.ceil(b.tokens) + bar;
-      const mark = o => o.revived ? '<span class="revived" title="Revived by lightning">' + icon(kindOf(o)) + '</span>' : icon(kindOf(o));
+      const mark = o => badge(kindOf(o), o.revived);
       row.types.innerHTML = mark(b) + (p ? mark(p) : '');
       row.range.textContent = `${Math.ceil(low)}–${Math.ceil(high)}`;
       row.status.textContent = status;
-      row.status.title = ({ 'To unpair': 'Close to unpairing into two robots', 'To pair': 'Low on tokens and free to pair up' })[status] || '';
+      row.status.title = ({ 'To unpair': 'Close to unpairing into two bots', 'To pair': 'Low on tokens and free to pair up' })[status] || '';
       row.tr.className = (b.alive ? '' : 'dead') + (b.mine ? ' me' : '') + (sel ? ' sel' : '');
     }
     if (rosterHeld) return; // do not reshuffle rows under the pointer
@@ -1981,9 +1985,9 @@ const Sim = (() => {
   function buildIconUi() {
     $('cards').innerHTML = ['nice', 'loner', 'cunning', 'bad'].map(t => `<div class="stat" title="${INFO[t].label}: ${INFO[t].note}"><div class="lbl">${icon(t)} ${INFO[t].label}</div><div class="num" id="n-${t}">0</div><div class="sub" id="s-${t}"></div></div>`).join('');
     $('avgCard').innerHTML = '<div class="facts"><div>Bots alive <b id="avgAlive">0</b></div><div>Average tokens <b id="avgNum">–</b></div><div title="How much food can be on the board, compared with normal. It falls once food starts running out.">Food supply <b id="avgFood">100%</b></div></div>' +
-      '<div class="team"><div class="lbl" title="Each type’s best robots, living or dead. Lowest average position stands 1st">Team<br>Standings<br><small id="teamTop">top 3 each</small></div><div id="ladder"></div></div>' +
+      '<div class="team"><div class="lbl" title="Each type’s best bots, living or dead. Lowest average position stands 1st">Team<br>Standings<br><small id="teamTop">top 3 each</small></div><div id="ladder"></div></div>' +
       '<b id="avgTime" title="Time elapsed">0:00</b>';
-    $('mineCard').innerHTML = `<div class="lbl">${icon('mine')} Your robot <span id="mineMix"></span></div><div id="mineNow"></div>`;
+    $('mineCard').innerHTML = `<div class="lbl"><span id="mineIcon">${icon('mine')}</span> Your bot <span id="mineMix"></span></div><div id="mineNow"></div>`;
     $('legend').innerHTML = TYPES.concat('mine').map(t => `<span>${icon(t)} ${INFO[t].label}: ${INFO[t].note}</span>`).join('') +
       '<span id="teamNote"></span>' +
       '<span><svg class="ic" viewBox="0 0 12 12" fill="#d6e2ff"><circle cx="6" cy="6" r="3.5"/></svg> Small node</span>' +
@@ -2069,7 +2073,8 @@ const Sim = (() => {
       let started = false, last = null;
       for (const d of data) {
         const v = l.val(d);
-        if (v === null) break; // line ends when the type dies out
+        // a gap while there is nothing to draw: your robot can run out and be revived, and its line picks up again
+        if (v === null) { started = false; continue; }
         const x = X(d.tick), y = Y(v);
         started ? c.lineTo(x, y) : c.moveTo(x, y);
         started = true; last = [x, y];
@@ -2116,12 +2121,14 @@ const Sim = (() => {
     $('mineCard').hidden = !me;
     if (!me) return;
     $('mineMix').textContent = $('mineMix').title = mixText(sim.mix);
+    $('mineIcon').className = me.revived ? 'revived' : ''; // the same square as in the roster
+    $('mineIcon').title = me.revived ? 'Revived by lightning' : '';
     // the same number as the roster's # column, out of every robot, living or dead
     const place = 1 + finishOrder().indexOf(me), total = sim.bots.length;
     const along = total > 1 ? (total - place) / (total - 1) * 100 : 100;
     $('mineNow').innerHTML = '<span>' + (me.alive
       ? `<b>${Math.ceil(me.tokens)}</b> tokens · acting <b style="color:${INFO[me.act].color}">${INFO[me.act].label}</b>`
-      : `Ran out of tokens at ${clock(me.died)}`) + `</span><span class="rank" title="${ordinal(place)} of ${total} robots: last at the left, first at the right"><i style="left:${along.toFixed(1)}%"></i></span><b class="place">${ordinal(place)} place</b>`;
+      : `Ran out of tokens at ${clock(me.died)}`) + `</span><span class="rank" title="${ordinal(place)} of ${total} bots: last at the left, first at the right"><i style="left:${along.toFixed(1)}%"></i></span><b class="place">${ordinal(place)} place</b>`;
   }
 
   // every robot's place on the ladder, in roster order by tokens (dead ones below the living, latest death first);
@@ -2215,13 +2222,13 @@ const Sim = (() => {
   /* ---------- settings ---------- */
   // [key, label, min, max, step]
   const SETTINGS = [
-    ['Population', [['nice', 'Nice robots', 0, 50, 1], ['bad', 'Bad robots', 0, 50, 1], ['cunning', 'Cunning robots', 0, 50, 1], ['loner', 'Loner robots', 0, 50, 1]]],
+    ['Population', [['nice', 'Nice bots', 0, 50, 1], ['bad', 'Bad bots', 0, 50, 1], ['cunning', 'Cunning bots', 0, 50, 1], ['loner', 'Loner bots', 0, 50, 1]]],
     ['Game feel', [['foodLvl', 'Food|(1 = scarce, 10 = plentiful)', 1, 10, 1], ['costLvl', 'Cost of living|(1 = cheap, 10 = costly)', 1, 10, 1]]],
     // the old raw numbers, tucked away under "Advanced"
-    ['Robot speeds (arena units per tick)', [['niceSpeed', 'Nice speed', 0.5, 6, 0.05], ['badSpeed', 'Bad speed', 0.5, 6, 0.05], ['cunningSpeed', 'Cunning speed', 0.5, 6, 0.05], ['lonerSpeed', 'Loner speed', 0.5, 6, 0.05]], true],
+    ['Bot speeds (arena units per tick)', [['niceSpeed', 'Nice speed', 0.5, 6, 0.05], ['badSpeed', 'Bad speed', 0.5, 6, 0.05], ['cunningSpeed', 'Cunning speed', 0.5, 6, 0.05], ['lonerSpeed', 'Loner speed', 0.5, 6, 0.05]], true],
     ['Economy', [['startTokens', 'Starting tokens', 10, 500, 5], ['foodSpread', 'Food pushed to the edges (%)', 0, 100, 5],
       ['smallPayout', 'Small node payout', 1, 100, 1], ['vaultPayout', 'Large vault payout', 2, 400, 1]], true],
-    ['Pairs', [['partPct', 'Pairs unpair at % of average robot', 50, 300, 5],
+    ['Pairs', [['partPct', 'Pairs unpair at % of average bot', 50, 300, 5],
       ['nicePairSpeed', 'Nice pair speed (%)', 20, 100, 5], ['cunningPairSpeed', 'Cunning pair speed (%)', 20, 100, 5], ['badPairSpeed', 'Bad pair speed (%)', 20, 100, 5]], true],
     ['Combat and behavior', [['theftChance', 'Theft success chance (%)', 0, 100, 1], ['penalty', 'Failure penalty (×stake)', 1, 3, 0.05],
       ['witness', 'Witness / memory radius', 0, 600, 10], ['noise', 'Desperation noise (%)', 0, 50, 1]], true]
@@ -2262,30 +2269,37 @@ const Sim = (() => {
   const plain = label => label.replace('|', ' ');
   const fieldHtml = ([k, label, min, max, step]) =>
     `<div class="field${SUB_KEYS.has(k) ? ' sub' : ''}"><label for="f-${k}">${labelHtml(label)}</label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" aria-label="${plain(label)}"><input type="number" id="f-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}" inputmode="decimal"></div>`;
-  const MY_FIELDS = [['myNice', 'Nice %', 0, 100, 1], ['myLoner', 'Loner %', 0, 100, 1], ['myCunning', 'Cunning %', 0, 100, 1], ['myBad', 'Bad %', 0, 100, 1], ['myStay', 'Stay on one style|(seconds)', 1, 300, 1], ['mineSpeed', 'Your robot speed', 0.5, 6, 0.05]];
+  const MY_FIELDS = [['myNice', 'Nice %', 0, 100, 1], ['myLoner', 'Loner %', 0, 100, 1], ['myCunning', 'Cunning %', 0, 100, 1], ['myBad', 'Bad %', 0, 100, 1], ['myStay', 'Stay on one style|(seconds)', 1, 300, 1], ['mineSpeed', 'Your bot speed', 0.5, 6, 0.05]];
   $('settingsBody').innerHTML = SETTINGS.filter(g => !g[2]).map(([title, fields]) => `<h2>${title}</h2>` + fields.map(fieldHtml).join('')).join('');
-  $('settingsBody').insertAdjacentHTML('afterbegin', '<h2>Your robot</h2><div class="field"><label for="f-myBot">Add your robot</label><select id="f-myBot"><option value="1">Yes</option><option value="0">No</option></select></div>' +
-    MY_FIELDS.map(fieldHtml).join('') + '<div class="field"><label for="f-myReact">Switch style after each encounter</label><select id="f-myReact"><option value="1">Yes</option><option value="0">No</option></select></div>');
+  $('settingsBody').insertAdjacentHTML('afterbegin', '<h2>Your bot</h2><div class="field"><label for="f-myBot">Add your bot</label><select id="f-myBot"><option value="1">Yes</option><option value="0">No</option></select></div>' +
+    MY_FIELDS.map(fieldHtml).join('') + '<div class="field"><label for="f-myReact">Switch style after each encounter or meal</label><div class="pick"><select id="f-myReact"><option value="1">Yes</option><option value="0">No</option></select><small id="reactNote" class="muted"></small></div></div>');
   $('f-myNice').closest('.field').insertAdjacentHTML('beforebegin', '<p class="cap">Chance of acting as each style</p>');
   [...$('settingsBody').querySelectorAll('h2')].find(h => h.textContent === 'Population').insertAdjacentHTML('afterend',
     '<div class="field"><label for="f-equalStart">Same number of each type</label><select id="f-equalStart"><option value="0">No</option><option value="1">Yes</option></select></div>');
   $('settingsBody').insertAdjacentHTML('beforeend',
-    '<h2>Appearance</h2><div class="field"><label for="f-icons">Icon style<small>(changes right away)</small></label><div class="pick"><select id="f-icons"><option value="shapes">Shapes</option><option value="robots">Robots</option><option value="fantasy">Fantasy</option><option value="animals">Animals</option><option value="emoji">Emoji</option></select><span id="iconPreview"></span></div></div>' +
-    '<div class="field"><label for="f-revivePause">Pause for revivals<small>(changes right away)</small></label><select id="f-revivePause"><option value="yes">Yes</option><option value="no">No</option></select></div>' +
-    '<p class="cap">These two stay as you set them, even after you reload. Other settings go back to their defaults unless you save them as a preset.</p>');
-  $('settingsBody').insertAdjacentHTML('beforeend',
     '<details class="adv"><summary>Advanced</summary><p class="muted">These numbers were tuned to keep the four types close to even. A small change can swing the whole game.</p>' +
     '<h2>Details</h2><p class="muted">What the settings above add up to right now.</p>' +
-    '<p class="muted"><b>Your robot.</b> <span id="myStayNote"></span> <span id="myMixNote"></span></p>' +
+    '<p class="muted"><b>Your bot.</b> <span id="myStayNote"></span> <span id="myMixNote"></span></p>' +
     '<p class="muted"><b>Food.</b> <span id="foodNote"></span></p>' +
     '<p class="muted"><b>Cost of living.</b> <span id="costNote"></span></p>' +
     '<p class="muted"><b>Food comes back.</b> An eaten dot or a used vault is replaced in about 1 second at the start of a game. The wait grows steadily to about 10 seconds at the 2 minute mark and stays there.</p>' +
-    '<p class="muted"><b>Food runs out.</b> Once only 10 robots are left (yours not counted), the number of small nodes and vaults the board can hold shrinks steadily: half of normal after 2 minutes, and none comes back after 4. “Food supply” on the board shows how much is left; it, the food dots and the vaults turn yellow once this starts, and red from 75% down. This always happens, whatever the food level.</p>' +
-    '<p class="muted"><b>Lightning.</b> It first strikes once 10% of the starting robots have died, then every 15 seconds, up to 4 times a game. It revives a random dead robot with 50 tokens (or the living average, if lower). A robot can be revived once, a type with nobody left stays out, and there are no strikes once the food starts dropping. The bolts beside “Bench” show how many strikes are left, and the bench reads “closed” when there are none. The game pauses for a few seconds while its icon moves from the bench to the board. With “Pause for revivals” set to No in Settings, the game keeps going and the revived robot joins in when its icon lands. A revived robot has a box around its type icon in the roster; on the bench, a boxed robot is back in play and a dim one is out for good.</p>' +
-    '<p class="muted"><b>Standings.</b> Every robot has a place: living robots first, richest at the top, then dead robots, the latest to die first. A type’s “avg pos” is the average place of its best 3 robots, living or dead, and the lowest ranks 1st in Team Standings, much like scoring a cross-country race. Robots that are level share their places, so every type starts even. If any type starts with fewer than 3, every type counts that smaller number. Your robot holds a place but belongs to no team.</p>' +
-    '<p class="muted"><b>Crowds.</b> When picking a vault, Nice and Cunning robots tend to look elsewhere if others of their own type are already ahead of them on the way there (two for Nice, one for Cunning).</p>' +
+    '<p class="muted"><b>Food runs out.</b> Once only 10 bots are left (yours not counted), the number of small nodes and vaults the board can hold shrinks steadily: half of normal after 2 minutes, and none comes back after 4. “Food supply” on the board shows how much is left; it, the food dots and the vaults turn yellow once this starts, and red from 75% down. This always happens, whatever the food level.</p>' +
+    '<p class="muted"><b>Lightning.</b> It first strikes once 10% of the starting bots have died, then every 15 seconds, up to 4 times a game. It revives a random dead bot with 50 tokens (or the living average, if lower). A bot can be revived once, a type with nobody left stays out, and there are no strikes once the food starts dropping. The bolts beside “Bench” show how many strikes are left, and the bench reads “closed” when there are none. The game pauses for a few seconds while its icon moves from the bench to the board. With “Pause for revivals” set to No in Settings, the game keeps going and the revived bot joins in when its icon lands. A revived bot has a box around its type icon in the roster; on the bench, a boxed bot is back in play and a dim one is out for good.</p>' +
+    '<p class="muted"><b>Standings.</b> Every bot has a place: living bots first, richest at the top, then dead bots, the latest to die first. A type’s “avg pos” is the average place of its best 3 bots, living or dead, and the lowest ranks 1st in Team Standings, much like scoring a cross-country race. Bots that are level share their places, so every type starts even. If any type starts with fewer than 3, every type counts that smaller number. Your bot holds a place but belongs to no team.</p>' +
+    '<p class="muted"><b>Crowds.</b> When picking a vault, Nice and Cunning bots tend to look elsewhere if others of their own type are already ahead of them on the way there (two for Nice, one for Cunning).</p>' +
     '<p class="muted"><b>Pairing.</b> <span id="pairDetail"></span></p>' +
     SETTINGS.filter(g => g[2]).map(([title, fields]) => `<h2>${title}</h2>` + fields.map(fieldHtml).join('')).join('') + '</details>');
+  $('settingsBody').insertAdjacentHTML('beforeend',
+    '<h2>Appearance</h2><div class="field"><label for="f-icons">Icon style<small>(changes right away)</small></label><div class="pick"><select id="f-icons"><option value="shapes">Shapes</option><option value="robots">Bots</option><option value="fantasy">Fantasy</option><option value="animals">Animals</option><option value="emoji">Emoji</option></select><span id="iconPreview"></span></div></div>' +
+    '<div class="field"><label for="f-revivePause">Pause for revivals<small>(changes right away)</small></label><select id="f-revivePause"><option value="yes">Yes</option><option value="no">No</option></select></div>' +
+    '<p class="cap">“Add your bot” and these two stay as you set them, even after you reload. Other settings go back to their defaults unless you save them in a preset.</p>');
+  const presetRow = (id, what) => `<div class="presets" id="${id}">
+    <select aria-label="${what} preset"></select><button class="del" disabled>Delete</button>
+    <input type="text" maxlength="30" placeholder="Name these settings" aria-label="New ${what.toLowerCase()} preset name"><button class="save">Save preset</button>
+    <span class="msg" role="status"></span></div>`;
+  $('f-myBot').closest('.field').insertAdjacentHTML('afterend', presetRow('robotPresets', 'Your bot'));
+  [...$('settingsBody').querySelectorAll('h2')].find(h => h.textContent === 'Population').insertAdjacentHTML('beforebegin',
+    '<h2>Game presets</h2><p class="cap">For Population, Game feel and Advanced. Your bot and Appearance are left alone.</p>' + presetRow('gamePresets', 'Game'));
   $('f-revivePause').value = revivePause ? 'yes' : 'no';
   $('f-revivePause').onchange = e => {
     revivePause = e.target.value === 'yes';
@@ -2302,8 +2316,7 @@ const Sim = (() => {
   };
   // the pick-one controls sit under the two level sliders
   $('f-costLvl').closest('.field').insertAdjacentHTML('afterend',
-    CHOICES.map(([k, label, opts]) => `<div class="field"><label for="f-${k}">${label}</label><select id="f-${k}">${opts.map((o, i) => `<option value="${i}">${o}</option>`).join('')}</select></div>`).join('') +
-    '<p id="pairNote" class="muted"></p>');
+    CHOICES.map(([k, label, opts]) => `<div class="field"><label for="f-${k}">${label}</label><div class="pick"><select id="f-${k}">${opts.map((o, i) => `<option value="${i}">${o}</option>`).join('')}</select><small id="${k}Note" class="muted note"></small></div></div>`).join(''));
   const fieldsFor = k => $('settingsBody').querySelectorAll(`[data-k="${k}"]`);
   // "Same number of each type" = Yes links the four population sliders
   const TYPE_KEYS = ['nice', 'bad', 'cunning', 'loner'];
@@ -2315,16 +2328,21 @@ const Sim = (() => {
     const n = k => Number($('f-' + k).value) || 0;
     const d = derive(Object.fromEntries(CONTROLS.map(c => [c.key, Number($('f-' + c.key).value)])));
     const floor = 2 * d.joinAt + 20;
-    $('pairNote').textContent = !d.joinAt ? 'Pairing is off.'
-      : 'Nice, Bad and Cunning robots that run low on tokens can pair with their own kind. Pairing gives them a boost and a better chance of surviving, and they unpair again once their tokens recover.';
+    $('pairModeNote').textContent = !d.joinAt ? 'No bots pair up; each one fends for itself.'
+      : 'Nice, Bad and Cunning bots low on tokens team up with their own kind for a boost, then unpair once they recover.';
     $('pairDetail').textContent = !d.joinAt ? 'Off.'
-      : `A robot pairs with its own kind when it has fewer than ${d.joinAt} tokens. Joining gives each 10 bonus tokens; a pair pays half the upkeep and gets double from small nodes. A pair unpairs when each robot reaches ${n('partPct')}% of the average robot (a pair counts as two), never below ${floor}, and at once if it becomes the richest robot alive. Loners and your robot never pair. A robot also won’t pair with one it has blacklisted, even of its own type. Anyone close enough to see a raid blacklists the raider, including other Bad robots, and a new pair shares both robots’ grudges. So Bad robots rarely find an acceptable partner. Bad robots also run low on tokens less often than Nice or Cunning.`;
+      : `A bot pairs with its own kind when it has fewer than ${d.joinAt} tokens. Joining gives each 10 bonus tokens; a pair pays half the upkeep and gets double from small nodes. A pair unpairs when each bot reaches ${n('partPct')}% of the average bot (a pair counts as two), never below ${floor}, and at once if it becomes the richest bot alive. Loners and your bot never pair. A bot also won’t pair with one it has blacklisted, even of its own type. Anyone close enough to see a raid blacklists the raider, including other Bad bots, and a new pair shares both bots’ grudges. So Bad bots rarely find an acceptable partner. Bad bots also run low on tokens less often than Nice or Cunning.`;
     $('foodNote').textContent = `Level ${$('f-foodLvl').value}: up to ${d.smallMax} small nodes (${n('smallPayout')} tokens each) and ${d.vaultMax} vaults (${n('vaultPayout')} tokens) on the board at once.`;
-    $('costNote').textContent = `Level ${$('f-costLvl').value}: each robot loses ${d.upkeep} tokens a tick, about ${(d.upkeep * 30).toFixed(1)} a second.`;
+    $('costNote').textContent = `Level ${$('f-costLvl').value}: each bot loses ${d.upkeep} tokens a tick, about ${(d.upkeep * 30).toFixed(1)} a second.`;
   }
   function showMix() {
     showPairNote();
-    $('myStayNote').textContent = 'Your robot picks a new style (by your percentages) every ' + (Number($('f-myStay').value) || 1) + ' seconds' + ($('f-myReact').value === '1' ? ', or right after any encounter.' : '.')
+    $('robotPresets').hidden = $('f-myBot').value !== '1';
+    const stay = Number($('f-myStay').value) || 1;
+    $('reactNote').textContent = $('f-myReact').value === '1'
+      ? `New style after each raid, vault or dot eaten, or after ${stay} seconds without one.`
+      : `New style only every ${stay} seconds, whatever happens.`;
+    $('myStayNote').textContent = 'Your bot picks a new style (by your percentages) every ' + (Number($('f-myStay').value) || 1) + ' seconds' + ($('f-myReact').value === '1' ? ', or right after any encounter or meal.' : '.')
       + ' It may pick the same style again.';
     const w = ['myNice', 'myLoner', 'myCunning', 'myBad'].map(k => Math.max(0, Number($('f-' + k).value) || 0));
     const sum = w.reduce((a, b) => a + b, 0);
@@ -2359,7 +2377,7 @@ const Sim = (() => {
   $('settingsBtn').onclick = () => {
     fromEnd = false;
     resumeAfterSettings = playing; setPlaying(false);
-    fillSettings(cfg); listPresets(); $('presetMsg').textContent = ''; $('settings').classList.add('open');
+    fillSettings(cfg); presetLists.forEach(p => p.reset()); $('settings').classList.add('open');
   };
   const closeSettings = () => {
     $('settings').classList.remove('open'); setPlaying(resumeAfterSettings);
@@ -2371,7 +2389,7 @@ const Sim = (() => {
     fromEnd = true;
   };
   $('cancelBtn').onclick = closeSettings;
-  $('defaultsBtn').onclick = () => { fillSettings(DEFAULTS); $('presetSel').value = ''; $('presetDel').disabled = true; };
+  $('defaultsBtn').onclick = () => { fillSettings(Object.assign({}, DEFAULTS, { myBot: Number($('f-myBot').value) })); presetLists.forEach(p => p.reset()); };
   // the fields as typed, clamped to their allowed ranges
   function readFields() {
     const out = {};
@@ -2390,7 +2408,21 @@ const Sim = (() => {
     return out;
   }
 
+  // your bot's four percentages, made into whole numbers that total 100 (all zero means 25 each).
+  // Rounding leaves a point or two over, which go to the smallest values that were rounded down.
+  const MIX_KEYS = ['myNice', 'myLoner', 'myCunning', 'myBad'];
+  function normalizeMix(values) {
+    const raw = MIX_KEYS.map(k => values[k]), sum = raw.reduce((a, b) => a + b, 0);
+    const out = sum ? raw.map(v => Math.floor(v * 100 / sum)) : [25, 25, 25, 25];
+    let spare = 100 - out.reduce((a, b) => a + b, 0);
+    for (const i of [0, 1, 2, 3].filter(i => raw[i] * 100 % sum).sort((a, b) => raw[a] - raw[b])) if (spare-- > 0) out[i]++;
+    MIX_KEYS.forEach((k, i) => { values[k] = out[i]; setField(k, out[i]); });
+    showMix();
+    return values;
+  }
+
   /* ---------- presets ---------- */
+  // two separate lists: one for the game, one for your robot. "Add your robot" belongs to neither.
   const BUILT_IN = {
     'Standard': {},
     'Town of Cheaters': { nice: 10, bad: 8, cunning: 16, loner: 6 },
@@ -2399,55 +2431,74 @@ const Sim = (() => {
     'Scarce Food': { foodLvl: 1, costLvl: 8 },
     'Boom Times': { foodLvl: 10, costLvl: 3 }
   };
-  const STORE = 'tokenArena.presets';
-  function savedPresets() {
-    try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; }
-  }
-  function storePresets(all) {
-    try { localStorage.setItem(STORE, JSON.stringify(all)); return true; } catch (e) { return false; }
-  }
-  function listPresets(chosen = '') {
-    const sel = $('presetSel');
-    sel.textContent = '';
-    sel.add(new Option('Choose a preset…', ''));
-    const group = (label, prefix, names) => {
-      if (!names.length) return;
-      const g = document.createElement('optgroup');
-      g.label = label;
-      for (const n of names) g.appendChild(new Option(n, prefix + n));
-      sel.appendChild(g);
+  const ROBOT_BUILT_IN = {
+    'Even mix': { myNice: 25, myLoner: 25, myCunning: 25, myBad: 25 },
+    'All Cunning': { myNice: 0, myLoner: 0, myCunning: 100, myBad: 0 },
+    'Cunning 75 / Bad 25': { myNice: 0, myLoner: 0, myCunning: 75, myBad: 25 }
+  };
+  const MINE_KEYS = ['myNice', 'myLoner', 'myCunning', 'myBad', 'myStay', 'myReact', 'mineSpeed'];
+  const pick = (from, keys) => Object.fromEntries(keys.map(k => [k, from[k]]));
+
+  function presetList(id, store, builtIn, snapshot, load) {
+    const box = $(id), sel = box.querySelector('select'), name = box.querySelector('input'), msg = box.querySelector('.msg');
+    const del = box.querySelector('.del');
+    const saved = () => { try { return JSON.parse(localStorage.getItem(store)) || {}; } catch (e) { return {}; } };
+    const keep = all => { try { localStorage.setItem(store, JSON.stringify(all)); return true; } catch (e) { return false; } };
+    function list(chosen = '') {
+      sel.textContent = '';
+      sel.add(new Option('Choose a preset…', ''));
+      const group = (label, prefix, names) => {
+        if (!names.length) return;
+        const g = document.createElement('optgroup');
+        g.label = label;
+        for (const n of names) g.appendChild(new Option(n, prefix + n));
+        sel.appendChild(g);
+      };
+      group('Built in', 'b:', Object.keys(builtIn));
+      group('Saved by you', 'u:', Object.keys(saved()).sort());
+      sel.value = chosen;
+      del.disabled = !chosen.startsWith('u:');
+    }
+    sel.onchange = () => {
+      const value = sel.value, preset = value.startsWith('u:') ? saved()[value.slice(2)] : builtIn[value.slice(2)];
+      del.disabled = !value.startsWith('u:');
+      msg.textContent = '';
+      if (!value) return;
+      load(preset);
+      msg.textContent = 'Loaded. Apply & Restart to use it.';
     };
-    group('Built in', 'b:', Object.keys(BUILT_IN));
-    group('Saved by you', 'u:', Object.keys(savedPresets()).sort());
-    sel.value = chosen;
-    $('presetDel').disabled = !chosen.startsWith('u:');
+    box.querySelector('.save').onclick = () => {
+      const label = name.value.trim();
+      if (!label) { msg.textContent = 'Type a name first.'; name.focus(); return; }
+      const all = saved();
+      all[label] = snapshot(readFields());
+      if (keep(all)) { list('u:' + label); name.value = ''; msg.textContent = `Saved “${label}”.`; }
+      else msg.textContent = 'This browser would not save it.';
+    };
+    del.onclick = () => {
+      if (!sel.value.startsWith('u:')) return;
+      const all = saved();
+      delete all[sel.value.slice(2)];
+      keep(all); list(); msg.textContent = 'Deleted.';
+    };
+    const reset = () => { list(); msg.textContent = ''; };
+    // once a loaded value is edited, the list no longer names what is on screen
+    return { reset, changed: () => { if (sel.value) reset(); } };
   }
-  $('presetSel').onchange = e => {
-    const value = e.target.value, name = value.slice(2);
-    $('presetDel').disabled = !value.startsWith('u:');
-    $('presetMsg').textContent = '';
-    if (!value) return;
-    const typed = readFields(), mine = {};
-    for (const k of ['myBot', 'myNice', 'myLoner', 'myCunning', 'myBad', 'myStay', 'myReact', 'mineSpeed']) mine[k] = typed[k];
-    const preset = value.startsWith('u:') ? savedPresets()[name] : BUILT_IN[name];
-    fillSettings(Object.assign({}, DEFAULTS, mine, inferLevels(preset), preset));
-    $('presetMsg').textContent = 'Loaded. Apply & Restart to use it.';
-  };
-  $('presetSave').onclick = () => {
-    const name = $('presetName').value.trim();
-    if (!name) { $('presetMsg').textContent = 'Type a name first.'; $('presetName').focus(); return; }
-    const all = savedPresets();
-    all[name] = readFields();
-    if (storePresets(all)) { listPresets('u:' + name); $('presetName').value = ''; $('presetMsg').textContent = `Saved “${name}”.`; }
-    else $('presetMsg').textContent = 'This browser would not save it.';
-  };
-  $('presetDel').onclick = () => {
-    const value = $('presetSel').value;
-    if (!value.startsWith('u:')) return;
-    const all = savedPresets();
-    delete all[value.slice(2)];
-    storePresets(all); listPresets(); $('presetMsg').textContent = 'Deleted.';
-  };
+
+  const presetLists = [
+    presetList('gamePresets', 'tokenArena.gamePresets', BUILT_IN,
+      fields => Object.fromEntries(Object.entries(fields).filter(([k]) => k !== 'myBot' && !MINE_KEYS.includes(k))),
+      preset => fillSettings(Object.assign({}, DEFAULTS, pick(readFields(), MINE_KEYS.concat('myBot')), inferLevels(preset), preset))),
+    presetList('robotPresets', 'tokenArena.robotPresets', ROBOT_BUILT_IN,
+      fields => pick(normalizeMix(fields), MINE_KEYS),
+      preset => fillSettings(Object.assign(readFields(), preset)))
+  ];
+  $('settingsBody').addEventListener('input', e => {
+    const key = e.target.dataset.k || e.target.id.replace(/^f-/, '');
+    if (e.target.closest('.presets') || ['myBot', 'icons', 'revivePause'].includes(key)) return; // no preset holds these
+    presetLists[MINE_KEYS.includes(key) ? 1 : 0].changed();
+  });
 
   /* ---------- batch test: many silent runs with the current settings ---------- */
   let batch = null, resumeAfterBatch = true;
@@ -2469,7 +2520,7 @@ const Sim = (() => {
     const job = batch = {
       total: +$('batchRuns').value, cap: +$('batchMins').value * 60 * TPS,
       done: 0, ticks: 0, reached: 0, start: config,
-      lead: Object.assign(zero(), { mine: 0 }), five: Object.assign(zero(), { mine: 0 }), // your robot gets a column too
+      lead: Object.assign(zero(), { mine: 0 }), five: Object.assign(zero(), { mine: 0 }), // your bot gets a column too
       mine: { alive: 0, tokens: 0, place: 0 }
     };
     let run = null, five = null;
@@ -2518,7 +2569,7 @@ const Sim = (() => {
   function mineReport(job) {
     if (!job.start.myBot) return '';
     const m = job.mine;
-    return `<p>${icon('mine')} <b>Your robot</b><br>Still alive at the end in ${m.alive} of ${job.done} runs.` +
+    return `<p>${icon('mine')} <b>Your bot</b><br>Still alive at the end in ${m.alive} of ${job.done} runs.` +
       (m.alive ? `<br>When alive: ${Math.round(m.tokens / m.alive)} tokens and place ${(m.place / m.alive).toFixed(1)} on average.` : '') + '</p>';
   }
   function showBatch(job, finished) {
@@ -2526,33 +2577,33 @@ const Sim = (() => {
     $('batchStatus').textContent = `${job.done} of ${job.total} runs${finished ? job.stopped ? ' (stopped)' : ' finished' : '…'}`;
     if (!job.done) { $('batchOut').innerHTML = ''; return; }
     const pct = (v, of) => of ? Math.round(v / of * 100) + '%' : '–';
-    const cols = ['nice', 'loner', 'cunning', 'bad', 'mine'], on = !!job.start.myBot; // your robot's cells stay blank when it is off
+    const cols = ['nice', 'loner', 'cunning', 'bad', 'mine'], on = !!job.start.myBot; // your bot's cells stay blank when it is off
     const fiveTotal = cols.reduce((n, t) => n + job.five[t], 0);
     const line = (label, fn) => `<tr><td>${label}</td>${cols.map(t => `<td>${t === 'mine' && !on ? '' : fn(t)}</td>`).join('')}</tr>`;
     $('batchOut').innerHTML = `<table class="res"><thead><tr><th></th>${cols.map(t => `<th>${icon(t)} ${INFO[t].label}</th>`).join('')}</tr></thead><tbody>` +
-      line('Robots at start', t => t === 'mine' ? 1 : job.start[t]) +
+      line('Bots at start', t => t === 'mine' ? 1 : job.start[t]) +
       line('Most tokens at end', t => pct(job.lead[t], job.done)) +
       line('Share of top five', t => pct(job.five[t], fiveTotal)) +
-      `</tbody></table><p class="muted">Average run ${(job.ticks / job.done / TPS / 60).toFixed(1)} min.<br>${job.reached} of ${job.done} runs got down to five robots or less.</p>` + mineReport(job);
+      `</tbody></table><p class="muted">Average run ${(job.ticks / job.done / TPS / 60).toFixed(1)} min.<br>${job.reached} of ${job.done} runs got down to five bots or less.</p>` + mineReport(job);
   }
   /* ---------- help overview ---------- */
   const HELP_TYPES = {
-    nice: ['Trusting teammate', 'Waits at a vault for a partner and shares the payout evenly. Runs away from robots it has learned to distrust. When it is low on tokens it can pair up with another Nice robot.',
-      'Steady income from vaults, and it gains the most from pairing.', 'A Cunning partner can betray it and take the whole vault, and Bad robots raid it.'],
-    bad: ['Raider', 'Hunts the richest robot nearby and tries to take its tokens by force. It is the fastest type, and it lives off other robots rather than collecting food or opening vaults.',
-      'One successful raid can win a lot, and its speed catches most targets.', 'A failed raid costs far more than it would have won, and every robot that sees a raid blacklists the raider.'],
+    nice: ['Trusting teammate', 'Waits at a vault for a partner and shares the payout evenly. Runs away from bots it has learned to distrust. When it is low on tokens it can pair up with another Nice bot.',
+      'Steady income from vaults, and it gains the most from pairing.', 'A Cunning partner can betray it and take the whole vault, and Bad bots raid it.'],
+    bad: ['Raider', 'Hunts the richest bot nearby and tries to take its tokens by force. It is the fastest type, and it lives off other bots rather than collecting food or opening vaults.',
+      'One successful raid can win a lot, and its speed catches most targets.', 'A failed raid costs far more than it would have won, and every bot that sees a raid blacklists the raider.'],
     cunning: ['Con artist', 'Acts cooperative at a vault, then betrays a Nice partner and keeps the whole payout. It only collects half from small nodes.',
-      'One betrayal pays double a fair share.', 'It needs Nice robots to exploit, and once they have blacklisted it there are few safe targets left.'],
+      'One betrayal pays double a fair share.', 'It needs Nice bots to exploit, and once they have blacklisted it there are few safe targets left.'],
     loner: ['Solo farmer', 'Collects small nodes by itself and keeps its distance from everyone else. It never pairs and does not open vaults.',
-      'Rarely raided or conned, because it stays away from other robots.', 'Income is slow when food is thin, and it never gets the help of pairing.']
+      'Rarely raided or conned, because it stays away from other bots.', 'Income is slow when food is thin, and it never gets the help of pairing.']
   };
   $('helpFaces').innerHTML = ['nice', 'bad', 'cunning', 'loner', 'mine'].map(t => icon(t, true)).join('');
   $('helpBody').innerHTML = `
     <h2>The goal</h2>
-    <p>Robots roam the arena collecting tokens. Every robot burns a few tokens all the time just to stay alive, and a robot with none left is out. The aim is to be the last type standing.</p>
-    <p>Small nodes pay a single robot. Vaults need two robots at once to open, and pay them both. Once only a few robots are left (10 as standard), the food starts to run out, so every game ends.</p>
+    <p>Bots roam the arena collecting tokens. Every bot burns a few tokens all the time just to stay alive, and a bot with none left is out. The aim is to be the last type standing.</p>
+    <p>Small nodes pay a single bot. Vaults need two bots at once to open, and pay them both. Once only a few bots are left (10 as standard), the food starts to run out, so every game ends.</p>
     <h2>When the game ends</h2>
-    <p>The game ends as soon as only one type has robots left. If you have added your robot, it counts as a side of its own, so the game goes on until only one type, or only your robot, is left. The side that is left wins, and a summary shows the individual top ten, the team standings, how many robots started and died, and how long it ran. If the last robots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching, and the Last Result button brings it back until you start a new run.</p>
+    <p>The game ends as soon as only one type has bots left. If you have added your bot, it counts as a side of its own, so the game goes on until only one type, or only your bot, is left. The side that is left wins, and a summary shows the individual top ten, the team standings, how many bots started and died, and how long it ran. If the last bots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching, and the Last Result button brings it back until you start a new run.</p>
     <h2>The four types</h2>
     <div class="hgrid">${['nice', 'bad', 'cunning', 'loner'].map(t => `
       <div class="hcard" style="--c:${INFO[t].color}">
@@ -2564,21 +2615,21 @@ const Sim = (() => {
     </div>
     <h2>What else can happen</h2>
     <ul>
-      <li><b>Pair:</b> Nice, Bad and Cunning robots that run low on tokens can pair with their own kind. A pair gets a bonus, pays less upkeep and gathers more food. Robots won’t pair with anyone they distrust, so Bad robots, which often see each other raid, rarely pair.</li>
+      <li><b>Pair:</b> Nice, Bad and Cunning bots that run low on tokens can pair with their own kind. A pair gets a bonus, pays less upkeep and gathers more food. Bots won’t pair with anyone they distrust, so Bad bots, which often see each other raid, rarely pair.</li>
       <li><b>Unpair:</b> a pair breaks up again once its tokens recover.</li>
-      <li><b>Memory:</b> robots that see a betrayal or a raid remember who did it. Nice robots avoid anyone on their blacklist.</li>
-      <li><b>Desperation:</b> a robot that is nearly out of tokens sometimes acts out of character.</li>
-      <li><b>Lightning:</b> now and then a bolt brings a dead robot back from the bench under the arena. Each robot can be revived only once. The game pauses to show it, which you can turn off in Settings.</li>
+      <li><b>Memory:</b> bots that see a betrayal or a raid remember who did it. Nice bots avoid anyone on their blacklist.</li>
+      <li><b>Desperation:</b> a bot that is nearly out of tokens sometimes acts out of character.</li>
+      <li><b>Lightning:</b> now and then a bolt brings a dead bot back from the bench under the arena. Each bot can be revived only once. The game pauses to show it, which you can turn off in Settings.</li>
       <li><b>Food:</b> eaten dots and used vaults come back quickly at first, then more slowly over the first two minutes.</li>
-      <li><b>Team Standings:</b> every robot, living or dead, has a place in line by tokens and by how long it lasted. Each type is scored on its best 3, and the lowest average place ranks 1st.</li>
-      <li><b>Early and late:</b> Bad robots often lead early, while Nice robots fall behind. In longer games this tends to reverse, as raiders run short of easy targets and Nice robots’ steady vault income adds up.</li>
+      <li><b>Team Standings:</b> every bot, living or dead, has a place in line by tokens and by how long it lasted. Each type is scored on its best 3, and the lowest average place ranks 1st.</li>
+      <li><b>Early and late:</b> Bad bots often lead early, while Nice bots fall behind. In longer games this tends to reverse, as raiders run short of easy targets and Nice bots’ steady vault income adds up.</li>
     </ul>
-    <h2>Your robot</h2>
-    <div class="hmine">${icon('mine', true)}<p>Your robot is off by default. To add it, open Settings and set “Add your robot” to Yes. It shows up as the pink robot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often or after an encounter. It can’t pair. It counts as a side of its own, so it can win the game, but it belongs to no team in Team Standings.</p></div>
+    <h2>Your bot</h2>
+    <div class="hmine">${icon('mine', true)}<p>Your bot is off by default. To add it, open Settings and set “Add your bot” to Yes. It shows up as the pink bot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often, or after an encounter or eating a dot. It can’t pair. It counts as a side of its own, so it can win the game, but it belongs to no team in Team Standings.</p></div>
     <h2>Using the board</h2>
     <ul>
-      <li><b>Click a robot</b> to see its details. A blue line shows where it is heading, red lines show who it is running from, and orange lines show who is coming for it.</li>
-      <li>The <b>roster</b> lists every robot with its tokens, and the chart tracks each type over time: average tokens, total tokens, robots alive, or team standing.</li>
+      <li><b>Click a bot</b> to see its details. A blue line shows where it is heading, red lines show who it is running from, and orange lines show who is coming for it.</li>
+      <li>The <b>roster</b> lists every bot with its tokens, and the chart tracks each type over time: average tokens, total tokens, bots alive, or team standing.</li>
       <li><b>Replay Same Start</b> reruns the same starting layout. <b>New Random Run</b> starts a fresh one.</li>
       <li><b>Settings</b> changes food, upkeep, pairing and more. <b>Batch Test</b> plays many games at once and reports which types come out on top.</li>
     </ul>`;
@@ -2595,7 +2646,8 @@ const Sim = (() => {
   $('batch').addEventListener('click', e => { if (e.target === $('batch')) closeBatch(); });
 
   $('applyBtn').onclick = () => {
-    Object.assign(cfg, readFields());
+    Object.assign(cfg, normalizeMix(readFields()));
+    try { localStorage.setItem(BOT_STORE, String(cfg.myBot)); } catch (e) { /* storage blocked */ }
     $('settings').classList.remove('open');
     start(true);
   };
