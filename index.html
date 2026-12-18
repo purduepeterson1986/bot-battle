@@ -48,8 +48,8 @@
   #bench.closed .cap { color: var(--text); font-weight: 600; }
   #bench .seat { position: relative; display: inline-flex; width: 17px; height: 17px; align-items: center; justify-content: center; }
   #bench .seat svg.ic { width: 15px; height: 15px; vertical-align: 0; }
-  #bench .seat.gone svg.ic { opacity: .5; } /* out for good */
-  #bench .seat.back { border-radius: 5px; background: rgba(255,210,63,.22); box-shadow: 0 0 0 1px #ffd23f; }
+  #bench .seat.gone svg.ic { opacity: .5; } /* out for good: dim icon, the square stays */
+  #bench .seat.back, #bench .seat.gone { border-radius: 5px; background: rgba(255,210,63,.22); box-shadow: 0 0 0 1px #ffd23f; }
   #bench .seat.back svg.ic { filter: none; opacity: 1; }
   #rows .revived, .who .revived, #tip .revived, #mineCard .revived { display: inline-block; line-height: 0; padding: 2px; margin: -3px 1px; border-radius: 5px; background: rgba(255,210,63,.22); box-shadow: 0 0 0 1px #ffd23f; } /* same box as on the bench */
   .flyer { position: fixed; z-index: 4; pointer-events: none; filter: drop-shadow(0 0 7px #ffd23f); }
@@ -429,10 +429,14 @@ const Sim = (() => {
   const NAMES = ['Ada','Bit','Cog','Dot','Eli','Fin','Gus','Hex','Ion','Jet','Kit','Lux','Max','Neo','Orb','Pix','Qui','Rex','Sol','Tau','Uno','Vex','Wiz','Xan','Yin','Zed'];
 
   const FADE_BOTS = 10, FADE_MINUTES = 4; // built in, not a setting
-  // lightning revives a random dead robot: at most REVIVES a game, each robot once, none after the food starts dropping
-  const REVIVES = 4, REVIVE_AFTER = 0.1, REVIVE_EVERY = 15, REVIVE_TOKENS = 50; // first once 10% have died, then every 15 s
+  // lightning revives a random dead bot: at most one strike per 9 starting bots, each bot once, none once only 5 bots are left (your bot not counted)
+const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failure penalty (at the default setting) by number of bots started, your bot not counted
+  const LONER_UPKEEP = 0.003, LONER_FULL_AT = 12; // Loner upkeep is multiplied by 1 + LONER_UPKEEP x (LONER_FULL_AT - starting bots per type) squared, when below LONER_FULL_AT
+  // in big games Bad is held back and Loner and Cunning are helped, rising from BIG_FROM to BIG_TO bots of each type
+  const BIG_FROM = 14, BIG_TO = 50, BIG_PENALTY = 0.6, BIG_LONER = 0.2, BIG_CUNNING = 0.15;
+  const STRIKE_PER = 9, MAX_STRIKES = 7, STRIKE_STOP_BOTS = 5, REVIVE_AFTER = 0.1, REVIVE_EVERY = 10, REVIVE_TOKENS = 50; // one strike per 9 starting bots (rounded up, at most 7); the first once 10% have died, then every 10 s
   const DEFAULTS = {
-    nice: 10, bad: 10, cunning: 10, loner: 10,
+    nice: 10, bad: 10, cunning: 10, loner: 10, equalStart: 1,
     startTokens: 100, upkeep: 0.08,
     foodSpread: 20,
     smallPayout: 17, smallMax: 12, vaultPayout: 63, vaultMax: 4,
@@ -604,11 +608,19 @@ const Sim = (() => {
     }
 
     /* ---------- lightning ---------- */
+    // a failed raid costs less in a small game and more in a big one (Bad is weak when few bots start, strong when many do)
+    const startedStd = sim.bots.filter(b => !b.mine).length;
+    const perType = startedStd / 4, bigGame = Math.min(1, Math.max(0, (perType - BIG_FROM) / (BIG_TO - BIG_FROM))); // 0 up to BIG_FROM each, 1 at BIG_TO each
+    const penaltyScale = (Math.min(PENALTY_MAX, PENALTY_MIN + PENALTY_PER_BOT * (startedStd - 8)) + BIG_PENALTY * bigGame) / 2.05;
+    // a Loner pays more upkeep in a small game, where it has room to stay out of trouble
+    const lonerUpkeep = 1 + LONER_UPKEEP * Math.max(0, LONER_FULL_AT - perType) ** 2 - BIG_LONER * bigGame;
     let strikeAt; // set once enough have died
     let strikes = 0;
+    const aliveStandard = () => sim.bots.filter(b => b.alive && !b.mine).length;
+    const maxStrikes = Math.min(MAX_STRIKES, Math.ceil(sim.bots.filter(b => !b.mine).length / STRIKE_PER)); // your bot is not counted
     function strike() {
       if (strikeAt === undefined && sim.totals.deaths >= Math.ceil(sim.bots.length * REVIVE_AFTER)) strikeAt = sim.tick;
-      if (sim.fadeFrom !== undefined || strikes >= REVIVES || strikeAt === undefined || sim.tick < strikeAt) return false;
+      if (aliveStandard() <= STRIKE_STOP_BOTS || strikes >= maxStrikes || strikeAt === undefined || sim.tick < strikeAt) return false;
       // a type that has been wiped out stays out
       const alive = new Set(sim.bots.filter(b => b.alive).map(b => b.type));
       const dead = sim.bots.filter(b => !b.alive && !b.revived && (b.mine || alive.has(b.type)));
@@ -893,7 +905,7 @@ const Sim = (() => {
         emit({ t: 'theft', a, b: v, amt: stake, was });
         if (v.tokens < 0.5) kill(v);
       } else {
-        const loss = Math.min(wealth(a), stake * cfg.penalty);
+        const loss = Math.min(wealth(a), stake * cfg.penalty * penaltyScale);
         take(a, loss);
         const dx = a.x - v.x, dy = a.y - v.y, d = Math.hypot(dx, dy) || 1;
         a.vx = dx / d * 14; a.vy = dy / d * 14; a.stun = 18;
@@ -1007,7 +1019,7 @@ const Sim = (() => {
         });
         if (taker) {
           // Cunning bots are built for deception, not labour: half yield from small nodes
-          const amt = (taker.partner ? 2 : 1) * cfg.smallPayout * (taker.mine ? 1 - 0.5 * mix.cunning : taker.type === 'cunning' ? 0.5 : 1);
+          const amt = (taker.partner ? 2 : 1) * cfg.smallPayout * (taker.mine ? 1 - 0.5 * mix.cunning : taker.type === 'cunning' ? 0.5 + BIG_CUNNING * bigGame : 1);
           gain(taker, amt); sim.totals.harvests++;
           emit({ t: 'harvest', a: taker, amt });
           consume(n);
@@ -1016,7 +1028,7 @@ const Sim = (() => {
       // upkeep, radius, death
       for (const b of sim.bots) {
         if (!b.alive || b.held) continue;
-        b.tokens -= b.partner ? cfg.upkeep / 2 : cfg.upkeep; // huddling is cheaper
+        b.tokens -= (b.partner ? cfg.upkeep / 2 : cfg.upkeep) * (b.type === 'loner' ? lonerUpkeep : 1); // huddling is cheaper
         if (b.tokens <= 1e-9) kill(b); else { b.low = Math.min(b.low, b.tokens); b.r = radiusFor(b.tokens); }
       }
       resolvePairs();
@@ -1041,8 +1053,8 @@ const Sim = (() => {
 
     sim.step = step;
     // how many strikes are still to come; none once the food starts dropping
-    sim.maxStrikes = REVIVES;
-    sim.strikesLeft = () => sim.fadeFrom === undefined ? REVIVES - strikes : 0;
+    sim.maxStrikes = maxStrikes;
+    sim.strikesLeft = () => aliveStandard() <= STRIKE_STOP_BOTS ? 0 : maxStrikes - strikes;
     // read-only helpers for the roster and tooltip
     sim.partAt = partAt;
     sim.canPair = canPair;
@@ -2285,7 +2297,10 @@ const Sim = (() => {
     '<p class="muted"><b>Cost of living.</b> <span id="costNote"></span></p>' +
     '<p class="muted"><b>Food comes back.</b> An eaten dot or a used vault is replaced in about 1 second at the start of a game. The wait grows steadily to about 10 seconds at the 2 minute mark and stays there.</p>' +
     '<p class="muted"><b>Food runs out.</b> Once only 10 bots are left (yours not counted), the number of small nodes and vaults the board can hold shrinks steadily: half of normal after 2 minutes, and none comes back after 4. “Food supply” on the board shows how much is left; it, the food dots and the vaults turn yellow once this starts, and red from 75% down. This always happens, whatever the food level.</p>' +
-    '<p class="muted"><b>Lightning.</b> It first strikes once 10% of the starting bots have died, then every 15 seconds, up to 4 times a game. It revives a random dead bot with 50 tokens (or the living average, if lower). A bot can be revived once, a type with nobody left stays out, and there are no strikes once the food starts dropping. The bolts beside “Bench” show how many strikes are left, and the bench reads “closed” when there are none. The game pauses for a few seconds while its icon moves from the bench to the board. With “Pause for revivals” set to No in Settings, the game keeps going and the revived bot joins in when its icon lands. A revived bot has a box around its type icon in the roster; on the bench, a boxed bot is back in play and a dim one is out for good.</p>' +
+    '<p class="muted"><b>Lightning.</b> It first strikes once 10% of the starting bots have died, then every 10 seconds. A game gets one strike for every 9 bots that start (rounded up, never more than 7), not counting your bot. It revives a random dead bot with 50 tokens (or the living average, if lower). A bot can be revived once, a type with nobody left stays out, and there are no strikes once only 5 bots are left (yours not counted). The bolts beside “Bench” show how many strikes are left, and the bench reads “closed” when there are none. The game pauses for a few seconds while its icon moves from the bench to the board. With “Pause for revivals” set to No in Settings, the game keeps going and the revived bot joins in when its icon lands. A revived bot has a box around its type icon in the roster; on the bench, a boxed bot is back in play and a dim one is out for good.</p>' +
+    '<p class="muted"><b>Failed raids.</b> What a Bad bot loses on a failed raid depends on how many bots start: less in a small game, more in a big one, so Bad is not too weak with few bots or too strong with many. The “Failure penalty” setting is the value for a game of 32 bots (8 of each type); it is scaled up or down from there, between about 0.6 and 1.1 times that value.</p>' +
+    '<p class="muted"><b>Loner upkeep.</b> In a small game a Loner has room to stay out of trouble, so it pays more upkeep: 30% more with 2 bots of each type, 15% more with 5, 5% more with 8, and the normal amount from 11 up.</p>' +
+    '<p class="muted"><b>Big games.</b> From 14 to 50 bots of each type, the game tilts slowly toward the types that fall behind in a crowd: a failed raid costs a Bad bot up to about 0.6 more, a Loner pays up to 20% less upkeep, and a Cunning bot collects up to 65% (instead of half) from a small node. The effect is zero at 14 of each and full at 50.</p>' +
     '<p class="muted"><b>Standings.</b> Every bot has a place: living bots first, richest at the top, then dead bots, the latest to die first. A type’s “avg pos” is the average place of its best 3 bots, living or dead, and the lowest ranks 1st in Team Standings, much like scoring a cross-country race. Bots that are level share their places, so every type starts even. If any type starts with fewer than 3, every type counts that smaller number. Your bot holds a place but belongs to no team.</p>' +
     '<p class="muted"><b>Crowds.</b> When picking a vault, Nice and Cunning bots tend to look elsewhere if others of their own type are already ahead of them on the way there (two for Nice, one for Cunning).</p>' +
     '<p class="muted"><b>Pairing.</b> <span id="pairDetail"></span></p>' +
@@ -2360,7 +2375,7 @@ const Sim = (() => {
     $('f-myReact').value = values.myReact ? '1' : '0';
     showMix();
     const same = TYPE_KEYS.every(k => values[k] === values[TYPE_KEYS[0]]);
-    $('f-equalStart').value = values.equalStart && same ? '1' : '0';
+    $('f-equalStart').value = (values.equalStart === undefined ? DEFAULTS.equalStart : values.equalStart) && same ? '1' : '0';
   };
   $('settingsBody').addEventListener('input', e => {
     const k = e.target.dataset.k;
@@ -2603,7 +2618,9 @@ const Sim = (() => {
     loner: ['Solo farmer', 'Collects small nodes by itself and keeps its distance from everyone else. It never pairs and does not open vaults.',
       'Rarely raided or conned, because it stays away from other bots.', 'Income is slow when food is thin, and it never gets the help of pairing.']
   };
-  $('helpFaces').innerHTML = ['nice', 'bad', 'cunning', 'loner', 'mine'].map(t => icon(t, true)).join('');
+  // built each time Help opens, so its icons follow the icon style chosen in Settings
+  function renderHelp() {
+  $('helpFaces').innerHTML = ['nice', 'bad', 'cunning', 'loner', 'mine'].map(t => icon(t)).join('');
   $('helpBody').innerHTML = `
     <h2>The goal</h2>
     <p>Bots roam the arena collecting tokens. Every bot burns a few tokens all the time just to stay alive, and a bot with none left is out. The aim is to be the last type standing.</p>
@@ -2613,7 +2630,7 @@ const Sim = (() => {
     <h2>The four types</h2>
     <div class="hgrid">${['nice', 'bad', 'cunning', 'loner'].map(t => `
       <div class="hcard" style="--c:${INFO[t].color}">
-        <div class="top">${icon(t, true)}<div><h3>${INFO[t].label}</h3><div class="tag">${HELP_TYPES[t][0]}</div></div></div>
+        <div class="top">${icon(t)}<div><h3>${INFO[t].label}</h3><div class="tag">${HELP_TYPES[t][0]}</div></div></div>
         <p>${HELP_TYPES[t][1]}</p>
         <p><span class="up">Strength:</span> ${HELP_TYPES[t][2]}</p>
         <p><span class="down">Weakness:</span> ${HELP_TYPES[t][3]}</p>
@@ -2631,7 +2648,7 @@ const Sim = (() => {
       <li><b>Early and late:</b> Bad bots often lead early, while Nice bots fall behind. In longer games this tends to reverse, as raiders run short of easy targets and Nice bots’ steady vault income adds up.</li>
     </ul>
     <h2>Your bot</h2>
-    <div class="hmine">${icon('mine', true)}<p>Your bot is off by default. To add it, open Settings and set “Add your bot” to Yes. It shows up as the pink bot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often, or after an encounter or eating a dot. It can’t pair. It counts as a side of its own, so it can win the game, but it belongs to no team in Team Standings.</p></div>
+    <div class="hmine">${icon('mine')}<p>Your bot is off by default. To add it, open Settings and set “Add your bot” to Yes. It shows up as the pink bot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often, or after an encounter or eating a dot. It can’t pair. It counts as a side of its own, so it can win the game, but it belongs to no team in Team Standings.</p></div>
     <h2>Using the board</h2>
     <ul>
       <li><b>Click a bot</b> to see its details. A blue line shows where it is heading, red lines show who it is running from, and orange lines show who is coming for it.</li>
@@ -2639,8 +2656,10 @@ const Sim = (() => {
       <li><b>Replay Same Start</b> reruns the same starting layout. <b>New Random Run</b> starts a fresh one.</li>
       <li><b>Settings</b> changes food, upkeep, pairing and more. <b>Batch Test</b> plays many games at once and reports which types come out on top.</li>
     </ul>`;
+  }
+  renderHelp();
   let resumeAfterHelp = true;
-  function openHelp() { resumeAfterHelp = playing; setPlaying(false); $('help').classList.add('open'); $('helpBody').scrollTop = 0; }
+  function openHelp() { renderHelp(); resumeAfterHelp = playing; setPlaying(false); $('help').classList.add('open'); $('helpBody').scrollTop = 0; }
   function closeHelp() { $('help').classList.remove('open'); setPlaying(resumeAfterHelp); }
   $('helpBtn').onclick = openHelp;
   $('helpClose').onclick = closeHelp;
