@@ -80,9 +80,10 @@
   .stat { background: var(--panel-2); border-radius: 7px; padding: 5px; min-width: 0; }
   .stat .lbl { display: flex; align-items: center; gap: 3px; letter-spacing: -.01em; color: var(--muted); font-size: 11px; overflow: hidden; white-space: nowrap; }
   #cards .stat .lbl { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.2; }
-  #totCard .sub { margin-top: 1.3em; } /* a blank line below the count */
-  #totCard .sub > span { display: block; }
   .stat .num { white-space: nowrap; font-size: 17px; font-weight: 600; line-height: 1.25; }
+  .stat .of { font-weight: 400; opacity: .65; }
+  #totCard .num { text-align: center; }
+  #totCard .lbl + .num { margin-top: 6px; }
   .stat .sub { display: flex; flex-direction: column; color: var(--muted); font-size: 11px; line-height: 1.3; white-space: nowrap; overflow: hidden; }
   .stat .sub > span { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
   .stat .sub em { font-style: normal; min-width: 78px; } /* fixed width keeps the medal still */
@@ -101,6 +102,8 @@
   #avgCard .facts b { color: var(--text); font-size: 13px; margin-left: 3px; font-variant-numeric: tabular-nums; }
   #avgCard .facts b.low { color: #ffd23f; }
   #avgCard .facts b.lower { color: #ff5a66; }
+  #avgCard .facts b.pulse { animation: foodPulse .9s ease-in-out infinite; }
+  @keyframes foodPulse { 50% { opacity: .2; } }
   #avgCard .team { display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 2px 8px; flex: 1 1 130px; }
   #avgCard .team .lbl { display: block; align-self: center; white-space: nowrap; line-height: 1.3; }
   #ladder { display: flex; align-items: flex-end; gap: 2px; flex: 0 1 175px; min-width: 140px; }
@@ -178,7 +181,6 @@
   th.sorted { color: var(--text); }
   tbody tr { cursor: pointer; border-bottom: 1px solid rgba(39,49,71,.55); }
   tbody tr:hover { background: var(--panel-2); }
-  tbody tr.me { background: rgba(228,95,208,.16); box-shadow: inset 3px 0 0 #e45fd0; }
   tbody tr.sel { background: #2b3760; }
   tbody tr.dead td { opacity: .4; }
   #rows td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: pre; line-height: 1.3; }
@@ -311,6 +313,7 @@
       <button id="replayBtn">Replay Same Start</button>
       <button id="settingsBtn">Settings</button>
       <button id="batchBtn">Batch Test</button>
+      <button id="endgameBtn" title="Watch fight mode from the start with a chosen set of bots">Endgame Test</button>
       <button id="helpBtn" class="helpbtn" title="How the game works">Help</button>
       <button id="lastBtn" type="button" hidden>Last Result</button>
       <div class="stats"><span>Time <b id="tick">0:00</b></span><span>Living bots <b id="alive">0</b></span></div>
@@ -383,7 +386,6 @@
     <div class="body"><div class="endgrid" id="endStats"></div></div>
     <footer>
       <button id="endCloseBtn">Close</button>
-      <button id="keepBtn">Keep watching</button>
       <button id="endSettingsBtn">Settings</button>
       <button id="endReplayBtn">Replay Same Start</button>
       <button id="endNewBtn" class="primary">New Random Run</button>
@@ -396,6 +398,20 @@
     <header><span>How Bot Battle works</span><span class="faces" id="helpFaces"></span></header>
     <div class="body" id="helpBody"></div>
     <footer><button id="helpClose" class="primary">Got it</button></footer>
+  </div>
+</div>
+
+<div class="overlay" id="endgame" role="dialog" aria-modal="true" aria-label="Endgame test">
+  <div class="modal" style="width:min(460px,100%)">
+    <header>Endgame test</header>
+    <div class="body">
+      <p class="muted">Starts a live game that is already in fight mode, with only the bots you pick, at random token counts from 40 to 160.</p>
+      <div class="batchopts"><label>Who is left <select id="egScenario"></select></label></div>
+    </div>
+    <footer>
+      <button id="egClose" style="margin-right:auto">Close</button>
+      <button id="egStart" class="primary">Start</button>
+    </footer>
   </div>
 </div>
 
@@ -431,6 +447,7 @@ const Sim = (() => {
   const NAMES = ['Ada','Bit','Cog','Dot','Eli','Fin','Gus','Hex','Ion','Jet','Kit','Lux','Max','Neo','Orb','Pix','Qui','Rex','Sol','Tau','Uno','Vex','Wiz','Xan','Yin','Zed'];
 
   const FADE_BOTS = 10, FADE_MINUTES = 4; // built in, not a setting
+  const TEST_FOOD = 1; // food starts at 100%
   // lightning revives a random dead bot: at most one strike per 9 starting bots, each bot once, none once only 5 bots are left (your bot not counted)
 const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failure penalty (at the default setting) by number of bots started, your bot not counted
   const LONER_UPKEEP = 0.003, LONER_FULL_AT = 12; // Loner upkeep is multiplied by 1 + LONER_UPKEEP x (LONER_FULL_AT - starting bots per type) squared, when below LONER_FULL_AT
@@ -472,7 +489,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     const rng = mulberry32(runSeed);
     const sim = {
       cfg, initSeed, runSeed, tick: 0, bots: [], nodes: [], pending: [], events: [],
-      totals: { thefts: 0, fails: 0, betrayals: 0, splits: 0, stolen: 0, harvests: 0, deaths: 0, revived: 0 }
+      totals: { thefts: 0, fails: 0, betrayals: 0, splits: 0, stolen: 0, harvests: 0, deaths: 0, revived: 0, fights: 0 }
     };
 
     // spread 0 = even; higher pushes spots toward the edges (same number of random draws either way)
@@ -495,6 +512,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
       return best;
     }
 
+    const startSides = TYPES.filter(t => cfg[t] > 0).length + (cfg.myBot ? 1 : 0);
     const nameFor = i => NAMES[i % NAMES.length] + '-' + String(i + 1).padStart(2, '0');
 
     // Population (shuffled so no archetype gets first-move advantage)
@@ -514,7 +532,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
         wander: { x: initRng() * W, y: initRng() * H, until: 0 },
         waiting: false, waitTime: 0, restUntil: 0, noiseUntil: 0, noisy: false,
         vault: null, died: 0, peak: cfg.startTokens, low: cfg.startTokens,
-        partner: null, lead: false, bondUntil: 0
+        partner: null, lead: false, bondUntil: 0, fightCool: 0
       };
       sim.bots.push(bot);
       return bot;
@@ -556,16 +574,16 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     }
 
     // food starts running out once only FADE_BOTS robots are left (yours not counted), and is gone FADE_MINUTES later
-    const foodSupply = () => sim.fadeFrom === undefined ? 1
-      : Math.max(0, 1 - (sim.tick - sim.fadeFrom) / (FADE_MINUTES * 60 * TPS));
+    const foodSupply = () => sim.fightFrom !== undefined ? 0 : sim.fadeFrom === undefined ? TEST_FOOD
+      : Math.max(0, TEST_FOOD - (sim.tick - sim.fadeFrom) / (FADE_MINUTES * 60 * TPS));
     sim.foodSupply = foodSupply;
     function spawnNode(kind, rand) {
       const r = kind === 'vault' ? VAULT_R : NODE_R;
       const p = freeSpot(rand, r, true);
       sim.nodes.push({ kind, x: p.x, y: p.y, r, gone: false });
     }
-    for (let i = 0; i < cfg.vaultMax; i++) spawnNode('vault', initRng);
-    for (let i = 0; i < cfg.smallMax; i++) spawnNode('small', initRng);
+    for (let i = 0; i < Math.ceil(TEST_FOOD * cfg.vaultMax); i++) spawnNode('vault', initRng);
+    for (let i = 0; i < Math.ceil(TEST_FOOD * cfg.smallMax); i++) spawnNode('small', initRng);
 
     function consume(node) {
       if (node.gone) return;
@@ -577,7 +595,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
 
     const ENCOUNTERS = ['theft', 'fail', 'betray', 'coop', 'harvest']; // eating a dot counts too
     const emit = e => {
-      e.now = e.b ? [e.a.tokens, e.b.tokens] : [e.a.tokens]; // for the event log
+      e.now = e.b ? [e.a.tokens, e.b.tokens] : e.a ? [e.a.tokens] : []; // for the event log
       if (!e.was) e.was = e.now;
       sim.events.push(e);
       if (cfg.myReact && ENCOUNTERS.includes(e.t)) for (const x of [e.a, e.b]) if (x && x.mine) x.moodDue = true;
@@ -622,7 +640,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     const maxStrikes = Math.min(MAX_STRIKES, Math.ceil(sim.bots.filter(b => !b.mine).length / STRIKE_PER)); // your bot is not counted
     function strike() {
       if (strikeAt === undefined && sim.totals.deaths >= Math.ceil(sim.bots.length * REVIVE_AFTER)) strikeAt = sim.tick;
-      if (aliveStandard() <= STRIKE_STOP_BOTS || strikes >= maxStrikes || strikeAt === undefined || sim.tick < strikeAt) return false;
+      if (sim.fightFrom !== undefined || aliveStandard() <= STRIKE_STOP_BOTS || strikes >= maxStrikes || strikeAt === undefined || sim.tick < strikeAt) return false;
       // a type that has been wiped out stays out
       const alive = new Set(sim.bots.filter(b => b.alive).map(b => b.type));
       const dead = sim.bots.filter(b => !b.alive && !b.revived && (b.mine || alive.has(b.type)));
@@ -631,7 +649,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
       const b = dead[Math.floor(rng() * dead.length)];
       let sum = 0, n = 0;
       for (const o of sim.bots) if (o.alive && !o.mine) { sum += o.tokens; n++; }
-      b.alive = true; b.revived = true; b.died = 0;
+      b.alive = true; b.revived = true; b.died = 0; b.revivedAt = sim.tick;
       b.tokens = b.low = Math.min(REVIVE_TOKENS, n ? sum / n : REVIVE_TOKENS);
       b.r = radiusFor(b.tokens);
       // it always comes back in at the bottom right corner, with a moment's protection
@@ -659,7 +677,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     }
     const follower = b => !!b.partner && !b.lead;
     const canPair = b => cfg.joinAt > 0 && b.alive && !b.partner && !b.mine && PAIR_TYPES.includes(b.type)
-      && b.tokens < cfg.joinAt && sim.tick >= b.bondUntil && b.stun <= 0;
+      && b.tokens < cfg.joinAt && sim.tick >= b.bondUntil && b.stun <= 0 && sim.fightFrom === undefined;
     const agreeable = (a, b) => a.type === b.type && canPair(b) && !a.blacklist.has(b.id) && !b.blacklist.has(a.id);
 
     function join(a, b) {
@@ -862,8 +880,66 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
       return [flee[0] * 0.8 + food[0] * 0.35, flee[1] * 0.8 + food[1] * 0.35, 1];
     }
 
+    /* ---------- fight mode ----------
+       Once the food is gone (or only one kind is left) the board turns to pure fighting: a coin flip,
+       the winner takes up to FIGHT_STAKE tokens from the loser. Bad attacks anyone, Cunning picks the poorest,
+       Loners avoid it and Nice only fights back, until only Nice and Loners remain, who then fight too.
+       Bots never fight their own kind until one kind is left. */
+    const FIGHT_STAKE = 10, FIGHT_PAUSE = 3 * TPS, KNOCK = 32, PURSUIT = 2, FIGHT_SPEED = 2; // in fight mode every bot moves at double speed
+    const kindOf = b => b.mine ? 'mine' : b.type;
+    let fight = null; // set each tick while fight mode is on
+    const fightState = () => {
+      const alive = sim.bots.filter(b => b.alive);
+      return { sameOk: new Set(alive.map(kindOf)).size <= 1, inert: alive.every(b => b.act === 'nice' || b.act === 'loner') };
+    };
+    const startsFights = b => b.act === 'bad' || b.act === 'cunning' || fight.inert;
+    const fairFight = (a, o) => o !== a && o.alive && !o.held && o !== a.partner && o.immune <= 0 && (fight.sameOk || kindOf(o) !== kindOf(a));
+    function thinkFight(b) {
+      if (!startsFights(b)) {
+        if (b.act === 'loner') { const f = fleeVector(b, 85 + b.r); if (f) return f; }
+        return toward(b, wanderTarget(b), 0.55);
+      }
+      if (b.fightCool > 0) return toward(b, wanderTarget(b), 0.45);
+      let prey = null, best = Infinity;
+      for (const o of sim.bots) {
+        if (!fairFight(b, o)) continue;
+        const d = Math.sqrt(dist2(b, o));
+        // Cunning goes for the poorest bot it can reach; everyone else for the nearest
+        const score = b.act === 'cunning' ? (d < 450 ? 0 : 1e6) + wealth(o) * 1000 + d : d;
+        if (score < best) { best = score; prey = o; }
+      }
+      if (!prey) return toward(b, wanderTarget(b), 0.6);
+      const chase = toward(b, prey);
+      return [chase[0], chase[1], chase[2] * PURSUIT]; // a hunter runs twice as fast as something fleeing
+    }
+    function fights() {
+      for (const a of sim.bots) {
+        if (!a.alive || a.held || a.fightCool > 0 || a.stun > 0 || follower(a) || !startsFights(a)) continue;
+        let victim = null, best = Infinity;
+        near(a, a.r + 40, (o, d2) => {
+          if (!fairFight(a, o) || Math.sqrt(d2) > a.r + o.r + 8) return;
+          const score = a.act === 'cunning' ? wealth(o) * 1e6 + d2 : d2;
+          if (score < best) { best = score; victim = o; }
+        });
+        if (!victim) continue;
+        const win = rng() < 0.5 ? a : victim, lose = win === a ? victim : a;
+        const amt = Math.min(FIGHT_STAKE, wealth(a), wealth(victim)); // a bot with less than the stake risks and wins only what it has
+        const was = [win.tokens, lose.tokens];
+        gain(win, amt); take(lose, amt);
+        for (const x of [a, victim, a.partner, victim.partner]) if (x) x.fightCool = FIGHT_PAUSE;
+        // the loser is knocked back
+        const L = follower(lose) ? lose.partner : lose, W2 = follower(win) ? win.partner : win;
+        const dx = L.x - W2.x, dy = L.y - W2.y, d = Math.hypot(dx, dy) || 1;
+        L.vx = dx / d * KNOCK; L.vy = dy / d * KNOCK; L.stun = 18; L.immune = Math.max(L.immune, 45); L.waiting = false;
+        sim.totals.fights++;
+        emit({ t: 'fight', a: win, b: lose, amt, was });
+        if (lose.tokens < 0.5) kill(lose);
+      }
+    }
+
     function think(b) {
       b.waiting = false; b.aim = null; b.fleeFrom = null;
+      if (fight) return thinkFight(b);
       if (b.noisy && sim.tick >= b.noiseUntil) b.noisy = false;
       // Desperation noise: a starving bot sometimes acts out of character
       if (!b.noisy && b.tokens < b.cfgStart * 0.3 && (sim.tick + b.id) % TPS === 0 && rng() * 100 < cfg.noise) {
@@ -961,21 +1037,36 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
       }
     }
 
+    function beginFight(why) {
+      if (sim.fightFrom !== undefined) return;
+      sim.fightFrom = sim.tick;
+      for (const n of sim.nodes) n.gone = true;
+      sim.pending.length = 0;
+      for (const b of sim.bots) if (b.alive && b.partner && b.lead) part(b); // every pair unpairs
+      emit({ t: 'fightmode', why });
+      // your bot turns mean (Bad) for the rest of the game, so it hunts like the others
+      const me = sim.mine;
+      if (me && me.alive && me.act !== 'bad') { me.act = 'bad'; me.waiting = false; me.vault = null; me.waitTime = 0; me.restUntil = 0; emit({ t: 'mood', a: me }); }
+    }
+    sim.beginFight = beginFight;
+
     function step() {
       sim.tick++;
       rebuildGrid();
+      fight = sim.fightFrom !== undefined ? fightState() : null;
       for (const b of sim.bots) {
         if (!b.alive || b.held) continue; // held: revived, but its icon is still on the way
-        if (b.mine && (b.moodDue || sim.tick >= b.moodUntil)) changeMood(b);
+        if (b.mine && !fight && (b.moodDue || sim.tick >= b.moodUntil)) changeMood(b);
         if (b.cooldown > 0) b.cooldown--;
         if (b.immune > 0) b.immune--;
+        if (b.fightCool > 0) b.fightCool--;
         if (follower(b)) { if (b.stun > 0) b.stun--; continue; }
         if (b.stun > 0) {
           b.stun--; b.waiting = false;
           b.vx *= 0.86; b.vy *= 0.86;
         } else {
           const [dx, dy, s] = think(b);
-          const sp = (b.mine ? b.speed : cfg[b.type + 'Speed']) * s * (b.partner ? cfg[b.type + 'PairSpeed'] / 100 : 1);
+          const sp = (b.mine ? b.speed : cfg[b.type + 'Speed']) * s * (b.partner ? cfg[b.type + 'PairSpeed'] / 100 : 1) * (fight ? FIGHT_SPEED : 1);
           b.vx = b.vx * 0.72 + dx * sp * 0.28;
           b.vy = b.vy * 0.72 + dy * sp * 0.28;
         }
@@ -1000,9 +1091,10 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
         const a = b.partner, gap = (a.r + b.r) * 1.1;
         b.x = a.x + gap <= W - b.r ? a.x + gap : a.x - gap; b.y = a.y; b.vx = a.vx; b.vy = a.vy;
       }
-      // theft
+      // theft (none in fight mode: bots fight instead)
+      if (fight) fights();
       for (const a of sim.bots) {
-        if (!a.alive || a.cooldown > 0 || a.stun > 0 || follower(a) || !isRaiding(a)) continue;
+        if (fight || !a.alive || a.cooldown > 0 || a.stun > 0 || follower(a) || !isRaiding(a)) continue;
         let victim = null, best = Infinity;
         near(a, a.r + 40, (o, d2) => {
           if (o === a.partner || o.act === 'bad' || o.immune > 0 || Math.sqrt(d2) > a.r + o.r + 8) return;
@@ -1036,6 +1128,13 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
       resolvePairs();
       strike();
       if (sim.fadeFrom === undefined && sim.bots.filter(b => b.alive && !b.mine).length <= FADE_BOTS) sim.fadeFrom = sim.tick;
+      // fight mode: the food is gone, or only one kind is left (in a game that started with more)
+      if (sim.fightFrom === undefined) {
+        const alive = sim.bots.filter(b => b.alive);
+        const gone = sim.fadeFrom !== undefined && foodSupply() <= 0;
+        const one = startSides > 1 && alive.length > 1 && new Set(alive.map(kindOf)).size === 1;
+        if (gone || one) beginFight(gone ? 'food' : 'one');
+      }
       // respawns
       sim.nodes = sim.nodes.filter(n => !n.gone);
       for (let i = sim.pending.length - 1; i >= 0; i--) {
@@ -1056,7 +1155,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     sim.step = step;
     // how many strikes are still to come; none once the food starts dropping
     sim.maxStrikes = maxStrikes;
-    sim.strikesLeft = () => aliveStandard() <= STRIKE_STOP_BOTS ? 0 : maxStrikes - strikes;
+    sim.strikesLeft = () => sim.fightFrom !== undefined || aliveStandard() <= STRIKE_STOP_BOTS ? 0 : maxStrikes - strikes;
     // read-only helpers for the roster and tooltip
     sim.partAt = partAt;
     sim.canPair = canPair;
@@ -1082,9 +1181,9 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   'use strict';
   const { W, H, TPS, TYPES, DEFAULTS } = Sim;
   const INFO = {
-    nice: { label: 'Nice', color: '#4c86f0', shape: 'circle', note: 'shares vaults' },
+    nice: { label: 'Nice', color: '#4c86f0', shape: 'circle', note: 'shares food vaults' },
     bad: { label: 'Bad', color: '#d9434e', shape: 'triangle', note: 'raids others' },
-    cunning: { label: 'Cunning', color: '#c99400', shape: 'diamond', note: 'betrays partners, half yield from small nodes' },
+    cunning: { label: 'Cunning', color: '#c99400', shape: 'diamond', note: 'betrays partners, half yield from food nodes' },
     loner: { label: 'Loner', color: '#10ac84', shape: 'square', note: 'farms alone' },
     mine: { label: 'Your bot', color: '#e45fd0', shape: 'star', note: 'acts on your mix' }
   };
@@ -1254,9 +1353,13 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   const teamNote = c => c.joinAt > 0 ? `Pair up below ${c.joinAt}` : 'Pairing is off';
 
   /* ---------- run control ---------- */
-  function start(newSeed) {
+  function start(newSeed, only) {
     if (newSeed || initSeed === undefined) initSeed = randomSeed();
-    sim = Sim.create(cfg, initSeed, randomSeed());
+    sim = Sim.create(only ? Object.assign({}, cfg, { nice: 0, bad: 0, cunning: 0, loner: 0, myBot: 0 }, only) : cfg, initSeed, randomSeed());
+    if (only) { // endgame test: random token counts, and straight into fight mode
+      for (const b of sim.bots) { b.tokens = b.peak = b.low = Math.round(40 + Math.random() * 120); b.r = Math.min(32, 9 + Math.sqrt(b.tokens) * 0.9); }
+      sim.beginFight('test');
+    }
     accumulator = 0; holdUntil = 0; clearFlights(); effects = []; logLines = []; logDirty = true; history = []; sampleEvery = 30;
     selected = hovered = null; endShown = false;
     $('end').classList.remove('open');
@@ -1266,8 +1369,10 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   }
 
   function setPlaying(p) {
+    if (p && endShown) return; // a finished game cannot be played on
     playing = p; accumulator = 0;
     $('playBtn').textContent = $('playBtn2').textContent = p ? 'Pause' : 'Play';
+    $('playBtn').disabled = $('playBtn2').disabled = $('stepBtn').disabled = endShown;
   }
 
   let holdUntil = 0; // real time until which the game waits for a revival to play out
@@ -1324,7 +1429,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
         case 'harvest': pop(e.a, e.amt); break;
         case 'coop':
           fx('tether', { a: e.a, b: e.b, x: e.x, y: e.y }, 900); pop(e.a, e.amt); pop(e.b, e.amt);
-          log(`${who(e.a)} and ${who(e.b)} shared a vault (+${Math.round(e.amt)} each)`, e); break;
+          log(`${who(e.a)} and ${who(e.b)} shared a food vault (+${Math.round(e.amt)} each)`, e); break;
         case 'betray':
           fx('bolt', { a: e.a, b: e.b, x: e.x, y: e.y, seed: Math.random() * 100 }, 1000); pop(e.a, e.amt);
           fx('ring', { x: e.x, y: e.y, r: sim.cfg.witness, color: '#ffd23f' }, 900);
@@ -1358,6 +1463,14 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
           }
           fly(e.a);
           log(`⚡ lightning revived ${who(e.a)}`, e); break;
+        case 'fight':
+          fx('flash', { a: e.a, b: e.b }, 500); pop(e.a, e.amt); pop(e.b, -e.amt);
+          { const mx = (e.a.x + e.b.x) / 2, my = (e.a.y + e.b.y) / 2;
+            fx('spark', { x: mx, y: my, seed: Math.random() * 100 }, 650); fx('ring', { x: mx, y: my, r: 110, color: '#ffb066' }, 500); }
+          log(`${who(e.a)} beat ${who(e.b)} in a fight (${Math.round(e.amt * 10) / 10})`, e); break;
+        case 'fightmode':
+          fx('ring', { x: W / 2, y: H / 2, r: 900, color: '#ff5a63' }, 1600);
+          log(`⚔ ${e.why === 'food' ? 'The food is gone' : e.why === 'one' ? 'Only one kind is left' : 'Endgame test'}: fight mode begins`, e); break;
         case 'death':
           fx('out', { x: e.a.x, y: e.a.y, r: 40, color: INFO[kindOf(e.a)].color }, DROP_FLASH);
           drop(e.a);
@@ -1489,7 +1602,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
 
   function sample() {
     const s = typeStats();
-    history.push({ tick: sim.tick, s, pos: teamStandings().pos });
+    history.push({ tick: sim.tick, s, pos: teamStandings().pos, tok: sim.bots.map(b => b.alive ? b.tokens : 0) });
     if (history.length > 360) {
       sampleEvery *= 2;
       history = history.filter(h => h.tick % sampleEvery === 0);
@@ -1514,10 +1627,9 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   }
 
   function checkEnd() {
-    // the game ends when one side is left: the four types are sides, and your robot is one of its own
-    const sidesAtStart = TYPES.filter(t => sim.cfg[t] > 0).length + (sim.mine ? 1 : 0);
+    // the game ends when one bot is left
     const living = sim.bots.filter(b => b.alive);
-    if (living.length && !(new Set(living.map(kindOf)).size === 1 && sidesAtStart > 1)) return;
+    if (living.length > 1) return; // the game runs until one bot is left (fight mode sees to it)
     endShown = true;
     if (!sim.bots.length) return;
     sample(); setPlaying(false); updateUi();
@@ -1534,9 +1646,9 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
       ['Revived by lightning', t.revived],
       ['Deaths', t.deaths],
       ['Survivors', living.length],
-      ['Vaults shared', t.splits], ['Betrayals', t.betrayals],
-      ['Successful raids', t.thefts], ['Failed raids', t.fails],
-      ['Tokens taken by force or trick', Math.round(t.stolen)], ['Small nodes harvested', t.harvests]
+      ['Food vaults shared', t.splits], ['Betrayals', t.betrayals],
+      ['Successful raids', t.thefts], ['Failed raids', t.fails], ['Fights', t.fights],
+      ['Tokens taken by force or trick', Math.round(t.stolen)], ['Food nodes harvested', t.harvests]
     ];
     if (sim.mine) items.unshift([sim.mine.revived ? 'Your bot <small>(revived)</small>' : 'Your bot', sim.mine.alive
       ? `${Math.round(sim.mine.tokens)} tokens, ${placeText(sim.mine).split(' ')[0]}`
@@ -1600,20 +1712,45 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     ctx.restore();
   }
 
+  /* ---------- fight mode look: embers, flicker, lightning, vignette, shaking ---------- */
+  let flashUntil = 0, emberT = 0;
+  const embers = [];
+  function drawChaos(now, px) {
+    ctx.fillStyle = `rgba(255,40,30,${0.005 + Math.random() * 0.0125})`; ctx.fillRect(0, 0, W, H); // the whole board flickers
+    if (Math.random() < 0.006) flashUntil = now + 120;
+    if (now < flashUntil) { ctx.fillStyle = `rgba(255,160,140,${0.16 * (flashUntil - now) / 120})`; ctx.fillRect(0, 0, W, H); } // distant lightning
+    const dt = Math.min(50, now - (emberT || now)); emberT = now;
+    while (embers.length < 110) embers.push({ x: Math.random() * W, y: Math.random() * H, s: 1.5 + Math.random() * 3, v: 0.04 + Math.random() * 0.1, ph: Math.random() * 6 });
+    for (const e of embers) {
+      e.y -= e.v * dt; e.x += Math.sin(now / 500 + e.ph) * 0.35 + 0.04 * dt * 0.1;
+      if (e.y < -10) { e.y = H + 10; e.x = Math.random() * W; }
+      ctx.fillStyle = `rgba(255,${100 + Math.floor(Math.random() * 90)},40,${0.35 + Math.random() * 0.5})`;
+      ctx.fillRect(e.x, e.y, e.s, e.s);
+    }
+  }
+  function drawVignette(pulse) {
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62);
+    g.addColorStop(0, 'rgba(90,0,10,0)'); g.addColorStop(1, `rgba(120,0,15,${0.11 + pulse * 0.05})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+
   function render(now) {
     ctx.clearRect(0, 0, view.w, view.h);
     ctx.save();
     ctx.translate(view.ox, view.oy);
     ctx.scale(view.scale, view.scale);
     const px = 1 / view.scale; // one screen pixel in world units
+    if (sim.fightFrom === undefined) embers.length = 0;
 
-    ctx.fillStyle = '#0e131e';
+    const fighting = sim.fightFrom !== undefined; // fight mode: the board turns red
+    ctx.fillStyle = fighting ? '#12121d' : '#0e131e';
     ctx.fillRect(0, 0, W, H);
     ctx.beginPath();
     for (let x = 80; x < W; x += 80) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
     for (let y = 80; y < H; y += 80) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-    ctx.strokeStyle = 'rgba(120,140,190,.09)'; ctx.lineWidth = px; ctx.stroke();
+    ctx.strokeStyle = fighting ? 'rgba(255,90,99,.025)' : 'rgba(120,140,190,.09)'; ctx.lineWidth = px; ctx.stroke();
     ctx.strokeStyle = '#2c3854'; ctx.lineWidth = 1.5 * px; ctx.strokeRect(0, 0, W, H);
+    if (fighting) { ctx.fillStyle = 'rgba(255,120,128,.5)'; ctx.font = 'bold 30px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⚔  FIGHT MODE  ⚔', W / 2, 46); drawChaos(now, px); }
 
     const pulse = (Math.sin(now / 260) + 1) / 2;
 
@@ -1714,6 +1851,14 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     }
 
     drawEffects(now, px);
+    if (fighting) drawVignette(pulse);
+    if (endShown) { // one bot left: the game is over
+      ctx.fillStyle = 'rgba(8,11,18,.5)'; ctx.fillRect(0, 0, W, H);
+      ctx.font = 'bold 130px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(8,11,18,.9)'; ctx.strokeText('GAME OVER', W / 2, H / 2);
+      ctx.fillStyle = '#f2f5ff'; ctx.fillText('GAME OVER', W / 2, H / 2);
+      ctx.textBaseline = 'alphabetic';
+    }
 
     for (const [bot, strong] of [[hovered, false], [selected, true]]) {
       if (!bot || !bot.alive) continue;
@@ -1778,6 +1923,14 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
           ctx.strokeStyle = f.color; ctx.lineWidth = 4;
           ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.stroke();
         }
+      } else if (f.type === 'spark') {
+        ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i < 14; i++) {
+          const g = f.seed * 1.7 + i * 0.45 + Math.sin(f.seed + i) * 0.3, r0 = 10 + k * 40, r1 = 24 + k * (70 + (i % 3) * 30);
+          ctx.moveTo(f.x + Math.cos(g) * r0, f.y + Math.sin(g) * r0); ctx.lineTo(f.x + Math.cos(g) * r1, f.y + Math.sin(g) * r1);
+        }
+        ctx.stroke();
       } else if (f.type === 'ring') {
         ctx.globalAlpha = a * 0.7;
         ctx.strokeStyle = f.color; ctx.lineWidth = 2.5;
@@ -1812,8 +1965,8 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     return lines.map(l => `<div class="muted">${l}</div>`).join('');
   }
   function tipHtml(b) {
-    const doing = !b.alive ? 'Dead' : b.stun > 0 ? 'Knocked back' : b.noisy ? 'Desperate' : b.waiting ? 'Signalling “cooperate”' : ({ nice: 'Seeking a vault', bad: b.cooldown ? 'Lying low' : 'Hunting', cunning: 'Looking for a mark', loner: 'Foraging' })[b.act];
-    return `<div>${badge(kindOf(b), b.revived)} <b>${pairName(b)}</b> <span class="muted">${INFO[kindOf(b)].label}${b.mine ? ` · acting ${INFO[b.act].label}` : ''}</span></div>
+    const doing = !b.alive ? 'Dead' : b.stun > 0 ? 'Knocked back' : b.noisy ? 'Desperate' : b.waiting ? 'Signalling “cooperate”' : ({ nice: 'Seeking a food vault', bad: b.cooldown ? 'Lying low' : 'Hunting', cunning: 'Looking for a mark', loner: 'Foraging' })[b.act];
+    return `<div>${badge(kindOf(b), b.revived)} <b>${pairName(b)}</b> <span class="muted">${INFO[kindOf(b)].label}${b.mine ? ` · acting ${INFO[b.act].label}` : ''}</span> <span class="muted">(Place: ${1 + finishOrder().indexOf(b)})</span></div>
       <div>${Math.round(b.tokens)} tokens <span class="muted">· ${doing}</span></div>
       <div class="muted">Cooperated ${b.coop} · Harmed ${b.harm}</div>
       <div class="muted">Distrusted by ${distrustedBy(b, livingNice())} Nice · Avoids ${[...b.blacklist].filter(id => sim.bots[id].alive).length}</div>${b.partner ? '<div class="muted">Paired: tokens shown are each</div>' : ''}${progressTip(b)}`;
@@ -1860,7 +2013,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   function select(bot, scroll) {
     selected = bot === selected ? null : bot;
     hovered = null;
-    updateRoster();
+    updateRoster(); drawChart();
     const shown = selected && selected.partner && !selected.lead ? selected.partner : selected;
     if (shown && scroll && window.innerWidth >= 900 && rows.has(shown.id)) {
       const tr = rows.get(shown.id).tr, box = $('roster');
@@ -1999,19 +2152,20 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   /* ---------- summary cards and chart ---------- */
   function buildIconUi() {
     $('cards').innerHTML = ['nice', 'loner', 'cunning', 'bad'].map(t => `<div class="stat" title="${INFO[t].label}: ${INFO[t].note}"><div class="lbl">${icon(t)} ${INFO[t].label}</div><div class="num" id="n-${t}">0</div><div class="sub" id="s-${t}"></div></div>`).join('') +
-      '<div class="stat" id="totCard" title="Every bot in the game, yours included"><div class="lbl">All bots</div><div class="num" id="totAlive">0</div><div class="num" id="totOf"></div><div class="sub"><span id="totRev" title="Lightning strikes left"></span></div></div>';
+      '<div class="stat" id="totCard" title="Every bot in the game, yours included"><div class="lbl">All bots</div><div class="num" id="totAlive">0</div><div class="num of">of</div><div class="num of" id="totOf"></div></div>';
     $('avgCard').innerHTML = '<div class="facts"><div>Bots alive <b id="avgAlive">0</b></div><div>Average tokens <b id="avgNum">–</b></div><div title="How much food can be on the board, compared with normal. It falls once food starts running out.">Food supply <b id="avgFood">100%</b></div></div>' +
       '<div class="team"><div class="lbl" title="Each type’s best bots, living or dead. Lowest average position stands 1st">Team<br>Standings<br><small id="teamTop">top 3 each</small></div><div id="ladder"></div></div>' +
       '<b id="avgTime" title="Time elapsed">0:00</b>';
-    $('mineCard').innerHTML = `<div class="lbl"><span id="mineIcon">${icon('mine')}</span> Your bot <span id="mineMix"></span></div><div id="mineNow"></div>`;
+    $('mineCard').innerHTML = `<div class="lbl"><span id="mineIcon">${icon('mine')}</span> Your bot <span id="mineRev" class="muted"></span> <span id="mineMix"></span></div><div id="mineNow"></div>`;
     $('legend').innerHTML = TYPES.concat('mine').map(t => `<span>${icon(t)} ${INFO[t].label}: ${INFO[t].note}</span>`).join('') +
       '<span id="teamNote"></span>' +
-      '<span><svg class="ic" viewBox="0 0 12 12" fill="#d6e2ff"><circle cx="6" cy="6" r="3.5"/></svg> Small node</span>' +
-      '<span><svg class="ic" viewBox="0 0 12 12" fill="#3a2457" stroke="#b98cff"><path d="M6 .5 11 3.3v5.4L6 11.5 1 8.7V3.3Z"/></svg> Vault (needs two)</span>';
+      '<span><svg class="ic" viewBox="0 0 12 12" fill="#d6e2ff"><circle cx="6" cy="6" r="3.5"/></svg> Food node</span>' +
+      '<span><svg class="ic" viewBox="0 0 12 12" fill="#3a2457" stroke="#b98cff"><path d="M6 .5 11 3.3v5.4L6 11.5 1 8.7V3.3Z"/></svg> Food vault (needs two)</span>';
   }
   buildIconUi();
 
   const chart = $('chart'), cctx = chart.getContext('2d');
+  let legendBox = null; // where the selected-bot legend sits on the chart, so a click on it can deselect the bot
   let chartSize = { w: 0, h: 0 };
   const PAD = { l: 34, r: 8, t: 6, b: 16 };
 
@@ -2028,7 +2182,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     const { w, h } = chartSize, c = cctx;
     c.clearRect(0, 0, w, h);
     if (!history.length || w < 60) return;
-    const now = { tick: sim.tick, s: typeStats(), pos: teamStandings().pos };
+    const now = { tick: sim.tick, s: typeStats(), pos: teamStandings().pos, tok: sim.bots.map(b => b.alive ? b.tokens : 0) };
     const data = history[history.length - 1].tick === sim.tick ? history : history.concat(now);
     // one entry per line: its colour and its value at a sample (null once there is nothing to draw).
     // "alive" counts robots per type; "team" is each type's total ladder position. Neither includes your robot.
@@ -2038,8 +2192,12 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
       type: t,
       val: team ? d => d.pos[t] : chartMode === 'alive' ? d => d.s[t].n : d => chartMode === 'avg' && !d.s[t].n ? null : d.s[t][chartMode]
     }));
+    // a bot you tap shows up on the Average chart as a dashed line in its own colour (your bot already has a line)
+    const sel = chartMode === 'avg' && selected && !selected.mine ? selected : null;
+    const selLine = sel ? { color: INFO[kindOf(sel)].color, dashed: true, val: d => d.tok && d.tok[sel.id] !== undefined ? d.tok[sel.id] : null } : null;
+    const drawn = selLine ? lines.concat(selLine) : lines;
     let max = 10, min = 0;
-    for (const d of data) for (const l of lines) max = Math.max(max, l.val(d) || 0);
+    for (const d of data) for (const l of drawn) max = Math.max(max, l.val(d) || 0);
     if (team) {
       // averages sit well above zero, so fit the axis to them
       min = max;
@@ -2084,8 +2242,8 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     }
 
     c.lineWidth = 2; c.lineJoin = 'round';
-    for (const l of lines) {
-      c.strokeStyle = l.color; c.beginPath();
+    for (const l of drawn) {
+      c.strokeStyle = l.color; c.beginPath(); c.setLineDash(l.dashed ? [5, 4] : []);
       let started = false, last = null;
       for (const d of data) {
         const v = l.val(d);
@@ -2095,15 +2253,29 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
         started ? c.lineTo(x, y) : c.moveTo(x, y);
         started = true; last = [x, y];
       }
-      c.stroke();
+      c.stroke(); c.setLineDash([]);
       if (last) { c.fillStyle = l.color; c.beginPath(); c.arc(last[0], last[1], 3, 0, Math.PI * 2); c.fill(); }
+    }
+
+    // a small legend at the top left names the bot you tapped and shows its dashed line; clicking it deselects the bot
+    legendBox = null;
+    if (sel) {
+      c.font = '11px system-ui'; c.textAlign = 'left'; c.textBaseline = 'middle';
+      const lw = c.measureText(sel.name).width, x0 = PAD.l + 6, y0 = PAD.t + 24;
+      c.fillStyle = 'rgba(14,19,30,.85)'; c.fillRect(x0 - 4, y0 - 9, lw + 38, 18);
+      legendBox = { x: x0 - 4, y: y0 - 9, w: lw + 38, h: 18 };
+      c.strokeStyle = selLine.color; c.lineWidth = 2; c.setLineDash([5, 4]);
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + 18, y0); c.stroke(); c.setLineDash([]);
+      c.fillStyle = selLine.color; c.fillText(sel.name, x0 + 24, y0 + 0.5);
+      c.textBaseline = 'alphabetic';
     }
 
     // fixed key under the chart, always in the same order, with each line's value right now
     const key = ['nice', 'loner', 'cunning', 'bad', 'mine'].map(t => lines.find(l => l.type === t)).filter(Boolean)
       .map(l => `<span style="color:${l.color}">${l.type === 'mine' ? 'You' : INFO[l.type].label}<b>${team ? l.val(now).toFixed(1) : Math.round(l.val(now) || 0)}</b></span>`).join('');
-    $('chartKey').classList.toggle('five', lines.some(l => l.type === 'mine'));
-    if ($('chartKey').dataset.html !== key) { $('chartKey').dataset.html = key; $('chartKey').innerHTML = key; }
+    const selKey = sel ? `<span style="color:${selLine.color}"><i style="display:inline-block;width:14px;margin-right:4px;border-top:2px dashed ${selLine.color}"></i>${sel.name}<b>${Math.round(sel.alive ? sel.tokens : 0)}</b></span>` : '';
+    $('chartKey').classList.toggle('five', lines.some(l => l.type === 'mine') || !!sel);
+    if ($('chartKey').dataset.html !== key + selKey) { $('chartKey').dataset.html = key + selKey; $('chartKey').innerHTML = key + selKey; }
   }
   const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   // where a living robot stands among all the living, by tokens
@@ -2116,16 +2288,16 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     low: { main: '#ffd23f', glow: 'rgba(255,210,63,.2)', fill: '#4d4117', lock: '#fff0b8' },
     lower: { main: '#ff5a66', glow: 'rgba(255,90,102,.2)', fill: '#57242b', lock: '#ffd3d7' }
   };
-  // '' while food is normal, 'low' (yellow) once it starts falling, 'lower' (red) from 75% down
+  // '' while food is normal, 'low' (yellow) once it starts falling, 'lower' (red) from 60% down
   function foodWarn() {
     if (sim.fadeFrom === undefined) return '';
-    return Math.round(sim.foodSupply() * 100) > 75 ? 'low' : 'lower';
+    return Math.round(sim.foodSupply() * 100) > 60 ? 'low' : 'lower';
   }
   function updateAvg() {
     const a = sim.avgTokens;
     $('avgNum').textContent = a == null ? '–' : Math.round(a);
     $('avgFood').textContent = Math.round(sim.foodSupply() * 100) + '%';
-    $('avgFood').className = foodWarn();
+    $('avgFood').className = foodWarn() + (Math.round(sim.foodSupply() * 100) <= 20 ? ' pulse' : ''); // pulses at 20% and below
     $('avgTime').textContent = clock(sim.tick);
     $('avgAlive').textContent = sim.bots.filter(b => b.alive && !b.mine).length;
     const c = sim.cfg;
@@ -2139,12 +2311,13 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     $('mineMix').textContent = $('mineMix').title = mixText(sim.mix);
     $('mineIcon').className = me.revived ? 'revived' : ''; // the same square as in the roster
     $('mineIcon').title = me.revived ? 'Revived by lightning' : '';
+    $('mineRev').textContent = me.revived ? `· revived at ${clock(me.revivedAt)}` : '';
     // the same number as the roster's # column, out of every robot, living or dead
     const place = 1 + finishOrder().indexOf(me), total = sim.bots.length;
     const along = total > 1 ? (total - place) / (total - 1) * 100 : 100;
     $('mineNow').innerHTML = '<span>' + (me.alive
       ? `<b>${Math.ceil(me.tokens)}</b> tokens · acting <b style="color:${INFO[me.act].color}">${INFO[me.act].label}</b>`
-      : `Ran out of tokens at ${clock(me.died)}`) + `</span><span class="rank" title="${ordinal(place)} of ${total} bots: last at the left, first at the right"><i style="left:${along.toFixed(1)}%"></i></span><b class="place">${ordinal(place)} place</b>`;
+      : `Died at ${me.revived ? clock(me.firstDied) + ' and ' + clock(me.died) : clock(me.died)}`) + `</span><span class="rank" title="${ordinal(place)} of ${total} bots: last at the left, first at the right"><i style="left:${along.toFixed(1)}%"></i></span><b class="place">${ordinal(place)} place</b>`;
   }
 
   // every robot's place on the ladder, in roster order by tokens (dead ones below the living, latest death first);
@@ -2173,13 +2346,12 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     $('tick').textContent = clock(sim.tick);
     $('alive').textContent = sim.bots.filter(b => b.alive).length;
     $('totAlive').textContent = $('alive').textContent;
-    $('totOf').textContent = `of ${sim.bots.length}`;
-    $('totRev').textContent = `⚡ ${sim.strikesLeft()}`;
+    $('totOf').textContent = sim.bots.length;
     const s = typeStats();
     const { pos, teams, top: teamTop, place: teamPlace } = teamStandings();
     $('teamTop').textContent = `top ${teamTop} each`;
     for (const t of TYPES) {
-      $('n-' + t).textContent = `${s[t].n} of ${sim.cfg[t]}`;
+      $('n-' + t).innerHTML = `${s[t].n}<span class="of"> of ${sim.cfg[t]}</span>`;
       $('s-' + t).innerHTML = [['avg', 'avg', 'average'], ['total', 'total', 'total']].map(([k, label, word]) => {
         const v = Math.round(s[t][k]);
         // place among the types still alive; equal values share a place
@@ -2188,7 +2360,8 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
         return `<span><em>${label} ${v}</em>${medal}</span>`;
       }).join('') + (sim.cfg[t] > 0
         ? `<span><em>avg pos ${pos[t].toFixed(1)}</em><i class="medal m${teamPlace(t)}" title="Place ${teamPlace(t)} by the average position of its top ${teamTop} (lowest is best)">${teamPlace(t)}</i></span>`
-        : '<span><em>avg pos –</em><i class="medal none"></i></span>');
+        : '<span><em>avg pos –</em><i class="medal none"></i></span>')
+        + (() => { const r = sim.bots.filter(b => !b.mine && b.type === t && b.revived); return `<span title="Revived by lightning: ${r.filter(b => b.alive).length} still alive, ${r.length} revived in all"><em>⚡ ${r.filter(b => b.alive).length} of ${r.length}</em></span>`; })();
     }
     // team podium: lowest average position stands 1st
     const ranked = teams.slice().sort((a, b) => pos[a] - pos[b]);
@@ -2217,7 +2390,6 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   $('endReplayBtn').onclick = () => start(false);
   $('endCloseBtn').onclick = () => $('end').classList.remove('open'); // stays paused so you can read the results
   $('lastBtn').onclick = () => { setPlaying(false); $('end').classList.add('open'); }; // the popup keeps what it showed at the finish
-  $('keepBtn').onclick = () => { $('end').classList.remove('open'); setPlaying(true); };
 
   $('tabSeg').addEventListener('click', e => {
     const tab = e.target.dataset.tab;
@@ -2227,6 +2399,13 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     $('log').style.display = tab === 'log' ? 'block' : 'none';
     logDirty = true; updateUi();
   });
+  const overLegend = ev => {
+    if (!legendBox) return false;
+    const r = chart.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+    return x >= legendBox.x && x <= legendBox.x + legendBox.w && y >= legendBox.y && y <= legendBox.y + legendBox.h;
+  };
+  chart.addEventListener('click', ev => { if (overLegend(ev) && selected) select(selected, false); });
+  chart.addEventListener('pointermove', ev => { chart.style.cursor = overLegend(ev) ? 'pointer' : 'default'; });
   $('chartMode').addEventListener('click', e => {
     if (!e.target.dataset.mode) return;
     chartMode = e.target.dataset.mode;
@@ -2246,7 +2425,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     // the old raw numbers, tucked away under "Advanced"
     ['Bot speeds (arena units per tick)', [['niceSpeed', 'Nice speed', 0.5, 6, 0.05], ['badSpeed', 'Bad speed', 0.5, 6, 0.05], ['cunningSpeed', 'Cunning speed', 0.5, 6, 0.05], ['lonerSpeed', 'Loner speed', 0.5, 6, 0.05]], true],
     ['Economy', [['startTokens', 'Starting tokens', 10, 500, 5], ['foodSpread', 'Food pushed to the edges (%)', 0, 100, 5],
-      ['smallPayout', 'Small node payout', 1, 100, 1], ['vaultPayout', 'Large vault payout', 2, 400, 1]], true],
+      ['smallPayout', 'Food node payout', 1, 100, 1], ['vaultPayout', 'Large food vault payout', 2, 400, 1]], true],
     ['Pairs', [['partPct', 'Pairs unpair at % of average bot', 50, 300, 5],
       ['nicePairSpeed', 'Nice pair speed (%)', 20, 100, 5], ['cunningPairSpeed', 'Cunning pair speed (%)', 20, 100, 5], ['badPairSpeed', 'Bad pair speed (%)', 20, 100, 5]], true],
     ['Combat and behavior', [['theftChance', 'Theft success chance (%)', 0, 100, 1], ['penalty', 'Failure penalty (×stake)', 1, 3, 0.05],
@@ -2301,14 +2480,15 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     '<p class="muted"><b>Your bot.</b> <span id="myStayNote"></span> <span id="myMixNote"></span></p>' +
     '<p class="muted"><b>Food.</b> <span id="foodNote"></span></p>' +
     '<p class="muted"><b>Cost of living.</b> <span id="costNote"></span></p>' +
-    '<p class="muted"><b>Food comes back.</b> An eaten dot or a used vault is replaced in about 1 second at the start of a game. The wait grows steadily to about 10 seconds at the 2 minute mark and stays there.</p>' +
-    '<p class="muted"><b>Food runs out.</b> Once only 10 bots are left (yours not counted), the number of small nodes and vaults the board can hold shrinks steadily: half of normal after 2 minutes, and none comes back after 4. “Food supply” on the board shows how much is left; it, the food dots and the vaults turn yellow once this starts, and red from 75% down. This always happens, whatever the food level.</p>' +
-    '<p class="muted"><b>Lightning.</b> It first strikes once 10% of the starting bots have died, then every 10 seconds. A game gets one strike for every 9 bots that start (rounded up, never more than 7), not counting your bot. It revives a random dead bot with 50 tokens (or the living average, if lower). A bot can be revived once, a type with nobody left stays out, and there are no strikes once only 5 bots are left (yours not counted). The bolts beside “Bench” show how many strikes are left, and the bench reads “closed” when there are none. The game pauses for a few seconds while its icon moves from the bench to the board. With “Pause for revivals” set to No in Settings, the game keeps going and the revived bot joins in when its icon lands. A revived bot has a box around its type icon in the roster; on the bench, a boxed bot is back in play and a dim one is out for good.</p>' +
+    '<p class="muted"><b>Food comes back.</b> An eaten food node or a used food vault is replaced in about 1 second at the start of a game. The wait grows steadily to about 10 seconds at the 2 minute mark and stays there.</p>' +
+    '<p class="muted"><b>Food runs out.</b> Once only 10 bots are left (yours not counted), the number of food nodes and food vaults the board can hold shrinks steadily: half of normal after 2 minutes, and none comes back after 4. “Food supply” on the board shows how much is left; it and every food node and food vault turn yellow once this starts, and red from 60% down. This always happens, whatever the food level.</p>' +
+    '<p class="muted"><b>Fight mode.</b> When the food is gone, or only one kind of bot is left, the board turns red and every meeting is a fight. A fight is a coin flip: the winner takes up to 10 tokens from the loser (less if either bot has less than 10), and the loser is knocked back. Bad bots attack anyone, Cunning bots go for the poorest bot, Loners keep away and Nice bots only fight back, until nothing but Nice and Loner bots are left, and then they fight too. Bots never fight their own kind until they are the only kind left. Every pair unpairs when it starts, and nobody pairs again. A bot that has been in a fight does not start another for 3 seconds. The game ends when one bot is left.</p>' +
+    '<p class="muted"><b>Lightning.</b> It first strikes once 10% of the starting bots have died, then every 10 seconds. A game gets one strike for every 9 bots that start (rounded up, never more than 7), not counting your bot. It revives a random dead bot with 50 tokens (or the living average, if lower). A bot can be revived once, a type with nobody left stays out, and there are no strikes once only 5 bots are left (yours not counted), or once fight mode starts. The bolts beside “Bench” show how many strikes are left, and the bench reads “closed” when there are none. The game pauses for a few seconds while its icon moves from the bench to the board. With “Pause for revivals” set to No in Settings, the game keeps going and the revived bot joins in when its icon lands. A revived bot has a box around its type icon in the roster; on the bench, a boxed bot is back in play and a dim one is out for good.</p>' +
     '<p class="muted"><b>Failed raids.</b> What a Bad bot loses on a failed raid depends on how many bots start: less in a small game, more in a big one, so Bad is not too weak with few bots or too strong with many. The “Failure penalty” setting is the value for a game of 32 bots (8 of each type); it is scaled up or down from there, between about 0.6 and 1.1 times that value.</p>' +
     '<p class="muted"><b>Loner upkeep.</b> In a small game a Loner has room to stay out of trouble, so it pays more upkeep: 30% more with 2 bots of each type, 15% more with 5, 5% more with 8, and the normal amount from 11 up.</p>' +
-    '<p class="muted"><b>Big games.</b> From 14 to 50 bots of each type, the game tilts slowly toward the types that fall behind in a crowd: a failed raid costs a Bad bot up to about 0.6 more, a Loner pays up to 20% less upkeep, and a Cunning bot collects up to 65% (instead of half) from a small node. The effect is zero at 14 of each and full at 50.</p>' +
+    '<p class="muted"><b>Big games.</b> From 14 to 50 bots of each type, the game tilts slowly toward the types that fall behind in a crowd: a failed raid costs a Bad bot up to about 0.6 more, a Loner pays up to 20% less upkeep, and a Cunning bot collects up to 65% (instead of half) from a food node. The effect is zero at 14 of each and full at 50.</p>' +
     '<p class="muted"><b>Standings.</b> Every bot has a place: living bots first, richest at the top, then dead bots, the latest to die first. A type’s “avg pos” is the average place of its best 3 bots, living or dead, and the lowest ranks 1st in Team Standings, much like scoring a cross-country race. Bots that are level share their places, so every type starts even. If any type starts with fewer than 3, every type counts that smaller number. Your bot holds a place but belongs to no team.</p>' +
-    '<p class="muted"><b>Crowds.</b> When picking a vault, Nice and Cunning bots tend to look elsewhere if others of their own type are already ahead of them on the way there (two for Nice, one for Cunning).</p>' +
+    '<p class="muted"><b>Crowds.</b> When picking a food vault, Nice and Cunning bots tend to look elsewhere if others of their own type are already ahead of them on the way there (two for Nice, one for Cunning).</p>' +
     '<p class="muted"><b>Pairing.</b> <span id="pairDetail"></span></p>' +
     SETTINGS.filter(g => g[2]).map(([title, fields]) => `<h2>${title}</h2>` + fields.map(fieldHtml).join('')).join('') + '</details>');
   $('settingsBody').insertAdjacentHTML('beforeend',
@@ -2353,8 +2533,8 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     $('pairModeNote').textContent = !d.joinAt ? 'No bots pair up; each one fends for itself.'
       : 'Nice, Bad and Cunning bots low on tokens team up with their own kind for a boost, then unpair once they recover.';
     $('pairDetail').textContent = !d.joinAt ? 'Off.'
-      : `A bot pairs with its own kind when it has fewer than ${d.joinAt} tokens. Joining gives each 10 bonus tokens; a pair pays half the upkeep and gets double from small nodes. A pair unpairs when each bot reaches ${n('partPct')}% of the average bot (a pair counts as two), never below ${floor}, and at once if it becomes the richest bot alive. Loners and your bot never pair. A bot also won’t pair with one it has blacklisted, even of its own type. Anyone close enough to see a raid blacklists the raider, including other Bad bots, and a new pair shares both bots’ grudges. So Bad bots rarely find an acceptable partner. Bad bots also run low on tokens less often than Nice or Cunning.`;
-    $('foodNote').textContent = `Level ${$('f-foodLvl').value}: up to ${d.smallMax} small nodes (${n('smallPayout')} tokens each) and ${d.vaultMax} vaults (${n('vaultPayout')} tokens) on the board at once.`;
+      : `A bot pairs with its own kind when it has fewer than ${d.joinAt} tokens. Joining gives each 10 bonus tokens; a pair pays half the upkeep and gets double from food nodes. A pair unpairs when each bot reaches ${n('partPct')}% of the average bot (a pair counts as two), never below ${floor}, and at once if it becomes the richest bot alive. Loners and your bot never pair. A bot also won’t pair with one it has blacklisted, even of its own type. Anyone close enough to see a raid blacklists the raider, including other Bad bots, and a new pair shares both bots’ grudges. So Bad bots rarely find an acceptable partner. Bad bots also run low on tokens less often than Nice or Cunning.`;
+    $('foodNote').textContent = `Level ${$('f-foodLvl').value}: up to ${d.smallMax} food nodes (${n('smallPayout')} tokens each) and ${d.vaultMax} food vaults (${n('vaultPayout')} tokens) on the board at once.`;
     $('costNote').textContent = `Level ${$('f-costLvl').value}: each bot loses ${d.upkeep} tokens a tick, about ${(d.upkeep * 30).toFixed(1)} a second.`;
   }
   function showMix() {
@@ -2362,7 +2542,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     $('robotPresets').hidden = $('f-myBot').value !== '1';
     const stay = Number($('f-myStay').value) || 1;
     $('reactNote').textContent = $('f-myReact').value === '1'
-      ? `New style after each raid, vault or dot eaten, or after ${stay} seconds without one.`
+      ? `New style after each raid, food vault or food node eaten, or after ${stay} seconds without one.`
       : `New style only every ${stay} seconds, whatever happens.`;
     $('myStayNote').textContent = 'Your bot picks a new style (by your percentages) every ' + (Number($('f-myStay').value) || 1) + ' seconds' + ($('f-myReact').value === '1' ? ', or right after any encounter or meal.' : '.')
       + ' It may pick the same style again.';
@@ -2579,8 +2759,8 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
         if (run.tick % 10 && run.tick < job.cap) continue;
         const living = run.bots.filter(b => b.alive && !b.mine);
         if (!five && living.length <= 5) five = richest(living);
-        const sides = new Set(living.map(b => b.type)).size + (run.mine && run.mine.alive ? 1 : 0);
-        if (run.tick >= job.cap || !sides || (sides === 1 && five)) { record(living); run = null; }
+        const left = living.length + (run.mine && run.mine.alive ? 1 : 0);
+        if (run.tick >= job.cap || left <= 1) { record(living); run = null; }
       }
       const finished = job.stopped || job.done >= job.total;
       showBatch(job, finished);
@@ -2615,13 +2795,13 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   }
   /* ---------- help overview ---------- */
   const HELP_TYPES = {
-    nice: ['Trusting teammate', 'Waits at a vault for a partner and shares the payout evenly. Runs away from bots it has learned to distrust. When it is low on tokens it can pair up with another Nice bot.',
-      'Steady income from vaults, and it gains the most from pairing.', 'A Cunning partner can betray it and take the whole vault, and Bad bots raid it.'],
-    bad: ['Raider', 'Hunts the richest bot nearby and tries to take its tokens by force. It is the fastest type, and it lives off other bots rather than collecting food or opening vaults.',
+    nice: ['Trusting teammate', 'Waits at a food vault for a partner and shares the payout evenly. Runs away from bots it has learned to distrust. When it is low on tokens it can pair up with another Nice bot.',
+      'Steady income from food vaults, and it gains the most from pairing.', 'A Cunning partner can betray it and take the whole food vault, and Bad bots raid it.'],
+    bad: ['Raider', 'Hunts the richest bot nearby and tries to take its tokens by force. It is the fastest type, and it lives off other bots rather than collecting food or opening food vaults.',
       'One successful raid can win a lot, and its speed catches most targets.', 'A failed raid costs far more than it would have won, and every bot that sees a raid blacklists the raider.'],
-    cunning: ['Con artist', 'Acts cooperative at a vault, then betrays a Nice partner and keeps the whole payout. It only collects half from small nodes.',
+    cunning: ['Con artist', 'Acts cooperative at a food vault, then betrays a Nice partner and keeps the whole payout. It only collects half from food nodes.',
       'One betrayal pays double a fair share.', 'It needs Nice bots to exploit, and once they have blacklisted it there are few safe targets left.'],
-    loner: ['Solo farmer', 'Collects small nodes by itself and keeps its distance from everyone else. It never pairs and does not open vaults.',
+    loner: ['Solo farmer', 'Collects food nodes by itself and keeps its distance from everyone else. It never pairs and does not open food vaults.',
       'Rarely raided or conned, because it stays away from other bots.', 'Income is slow when food is thin, and it never gets the help of pairing.']
   };
   // built each time Help opens, so its icons follow the icon style chosen in Settings
@@ -2630,9 +2810,9 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   $('helpBody').innerHTML = `
     <h2>The goal</h2>
     <p>Bots roam the arena collecting tokens. Every bot burns a few tokens all the time just to stay alive, and a bot with none left is out. The aim is to be the last type standing.</p>
-    <p>Small nodes pay a single bot. Vaults need two bots at once to open, and pay them both. Once only a few bots are left (10 as standard), the food starts to run out, so every game ends.</p>
+    <p>Food nodes pay a single bot. Food vaults need two bots at once to open, and pay them both. Once only a few bots are left (10 as standard), the food starts to run out, so every game ends.</p>
     <h2>When the game ends</h2>
-    <p>The game ends as soon as only one type has bots left. If you have added your bot, it counts as a side of its own, so the game goes on until only one type, or only your bot, is left. The side that is left wins, and a summary shows the individual top ten, the team standings, how many bots started and died, and how long it ran. If the last bots of different types run out of tokens at the same moment, it is a tie. You can close the summary and keep watching, and the Last Result button brings it back until you start a new run.</p>
+    <p>The game ends when one bot is left (fight mode makes sure it does). The last bot wins, and a summary shows the individual top ten, the team standings, how many bots started and died, and how long it ran. If the last bots run out of tokens at the same moment, it is a tie. You can close the summary, and the Last Result button brings it back until you start a new run.</p>
     <h2>The four types</h2>
     <div class="hgrid">${['nice', 'bad', 'cunning', 'loner'].map(t => `
       <div class="hcard" style="--c:${INFO[t].color}">
@@ -2644,17 +2824,18 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     </div>
     <h2>What else can happen</h2>
     <ul>
+      <li><b>Fight mode:</b> once the food is gone, or only one kind of bot is left, the board turns red and every pair unpairs and meetings become coin-flip fights for up to 10 tokens. Bad attacks anyone, Cunning picks the poorest bot, Loners keep away and Nice only fights back, until only Nice and Loners remain and they fight too. Bots only fight their own kind when it is the only kind left, and the game ends when one bot is left.</li>
       <li><b>Pair:</b> Nice, Bad and Cunning bots that run low on tokens can pair with their own kind. A pair gets a bonus, pays less upkeep and gathers more food. Bots won’t pair with anyone they distrust, so Bad bots, which often see each other raid, rarely pair.</li>
       <li><b>Unpair:</b> a pair breaks up again once its tokens recover.</li>
       <li><b>Memory:</b> bots that see a betrayal or a raid remember who did it. Nice bots avoid anyone on their blacklist.</li>
       <li><b>Desperation:</b> a bot that is nearly out of tokens sometimes acts out of character.</li>
       <li><b>Lightning:</b> now and then a bolt brings a dead bot back from the bench under the arena. Each bot can be revived only once. The game pauses to show it, which you can turn off in Settings.</li>
-      <li><b>Food:</b> eaten dots and used vaults come back quickly at first, then more slowly over the first two minutes.</li>
+      <li><b>Food:</b> eaten food nodes and used food vaults come back quickly at first, then more slowly over the first two minutes.</li>
       <li><b>Team Standings:</b> every bot, living or dead, has a place in line by tokens and by how long it lasted. Each type is scored on its best 3, and the lowest average place ranks 1st.</li>
-      <li><b>Early and late:</b> Bad bots often lead early, while Nice bots fall behind. In longer games this tends to reverse, as raiders run short of easy targets and Nice bots’ steady vault income adds up.</li>
+      <li><b>Early and late:</b> Bad bots often lead early, while Nice bots fall behind. In longer games this tends to reverse, as raiders run short of easy targets and Nice bots’ steady food vault income adds up.</li>
     </ul>
     <h2>Your bot</h2>
-    <div class="hmine">${icon('mine')}<p>Your bot is off by default. To add it, open Settings and set “Add your bot” to Yes. It shows up as the pink bot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often, or after an encounter or eating a dot. It can’t pair. It counts as a side of its own, so it can win the game, but it belongs to no team in Team Standings.</p></div>
+    <div class="hmine">${icon('mine')}<p>Your bot is off by default. To add it, open Settings and set “Add your bot” to Yes. It shows up as the pink bot with a star. It acts as one of the four types at a time, picked by the percentages in Settings, and it changes style every so often, or after an encounter or eating a food node. It can’t pair. It counts as a side of its own, so it can win the game, but it belongs to no team in Team Standings.</p></div>
     <h2>Using the board</h2>
     <ul>
       <li><b>Click a bot</b> to see its details. A blue line shows where it is heading, red lines show who it is running from, and orange lines show who is coming for it.</li>
@@ -2671,6 +2852,27 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
   $('helpClose').onclick = closeHelp;
   $('help').addEventListener('click', e => { if (e.target === $('help')) closeHelp(); });
   $('batchBtn').onclick = openBatch;
+  const ENDGAMES = [
+    ['Nice and Bad (3 each)', { nice: 3, bad: 3 }],
+    ['Nice and Cunning (3 each)', { nice: 3, cunning: 3 }],
+    ['Bad and Cunning (3 each)', { bad: 3, cunning: 3 }],
+    ['Cunning and Loner (3 each)', { cunning: 3, loner: 3 }],
+    ['Only Nice and Loner (3 each)', { nice: 3, loner: 3 }],
+    ['Nice and Loner, with one Bad', { nice: 3, loner: 3, bad: 1 }],
+    ['Nice and Loner, with one Cunning', { nice: 3, loner: 3, cunning: 1 }],
+    ['Two of each type', { nice: 2, bad: 2, cunning: 2, loner: 2 }],
+    ['One kind only (4 Nice)', { nice: 4 }],
+    ['Two Nice bots', { nice: 2 }],
+    ['Your bot with 2 Bad and 2 Cunning', { myBot: 1, bad: 2, cunning: 2 }],
+    ['Your bot with 3 Nice and 3 Loner', { myBot: 1, nice: 3, loner: 3 }]
+  ];
+  let resumeAfterEg = true;
+  $('egScenario').innerHTML = ENDGAMES.map(([name], i) => `<option value="${i}">${name}</option>`).join('');
+  const closeEg = (resume = true) => { $('endgame').classList.remove('open'); if (resume) setPlaying(resumeAfterEg); };
+  $('endgameBtn').onclick = () => { resumeAfterEg = playing; setPlaying(false); $('endgame').classList.add('open'); };
+  $('egClose').onclick = () => closeEg();
+  $('endgame').addEventListener('click', e => { if (e.target === $('endgame')) closeEg(); });
+  $('egStart').onclick = () => { closeEg(false); start(true, ENDGAMES[+$('egScenario').value][1]); };
   $('batchRun').onclick = runBatch;
   $('batchStop').onclick = () => { if (batch) batch.stopped = true; };
   $('batchClose').onclick = closeBatch;
@@ -2689,6 +2891,7 @@ const PENALTY_MIN = 1.25, PENALTY_PER_BOT = 0.035, PENALTY_MAX = 2.25; // failur
     if (e.key === 'Escape') {
       if ($('settings').classList.contains('open')) closeSettings();
       else if ($('batch').classList.contains('open')) closeBatch();
+      else if ($('endgame').classList.contains('open')) closeEg();
       else if ($('help').classList.contains('open')) closeHelp();
       else $('end').classList.remove('open');
       return;
